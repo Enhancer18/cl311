@@ -6,5 +6,158 @@
       "Proctor"
     ],
     "note": "Sample case: change it or replace it with your own."
-  }
+  },
+
+  {
+    "report": "There is a large pothole on N Alder St.",
+    "location_words": ["Alder"],
+    "note": "Simple street location."
+  },
+  {
+    "report": "The streetlight outside 2405 S Cedar St stopped working yesterday.",
+    "location_words": ["Cedar"],
+    "note": "Street address with a time expression."
+  },
+  {
+    "report": "A fallen tree is blocking E 38th St.",
+    "location_words": ["38th"],
+    "note": "A street location with an obstruction."
+  },
+  {
+    "report": "Someone dumped old furniture on S Pine St.",
+    "location_words": ["Pine"],
+    "note": "Illegal dumping at a named street."
+  },
+  {
+    "report": "The sidewalk near Wright Park is badly damaged.",
+    "location_words": ["Wright"],
+    "note": "Named landmark rather than a street."
+  },
+  {
+    "report": "There is a broken traffic sign on Pacific Ave.",
+    "location_words": ["Pacific"],
+    "note": "Traffic sign with an explicit street location."
+  },
+  
+
+
+{
+  "report": "The traffic light is not working at the intersection of S 12th St and Tacoma Ave.",
+  "location_words": ["12th", "Tacoma"],
+  "note": "Intersection of two named streets."
+},
+{
+  "report": "Several potholes have appeared along S 38th St between Yakima Ave and Thompson Ave.",
+  "location_words": ["38th", "Yakima", "Thompson"],
+  "note": "Street segment defined by two cross streets."
+},
+{
+  "report": "A damaged road sign is leaning on the west side of N Pearl St near N 26th St.",
+  "location_words": ["Pearl", "26th"],
+  "note": "Street location with directional information."
+},
+{
+  "report": "A fallen branch is blocking the pedestrian path between the public library and the community center.",
+  "location_words": ["library", "community"],
+  "note": "Location described using two landmarks without street names."
+},
+{
+  "report": "Water is leaking onto the sidewalk outside 1520 Pacific Ave, just north of the intersection with S 15th St.",
+  "location_words": ["Pacific", "15th"],
+  "note": "Specific address combined with nearby intersection."
+},
+{
+  "report": "Two streetlights are broken, one near Wright Park and another along Division Ave.",
+  "location_words": ["Wright", "Division"],
+  "note": "Two separate locations reported in a single message."
+},
+
+{
+  "report": "A traffic sign is missing and needs replacement.",
+  "location_words": [],
+  "note": "No location. Tests whether the model confuses the damaged object with a location."
+},
+{
+  "report": "The streetlight stopped working three days ago and has not turned back on.",
+  "location_words": [],
+  "note": "Time is provided, but there is no location."
+},
+{
+  "report": "A large fallen tree is blocking traffic and creating a dangerous situation.",
+  "location_words": [],
+  "note": "Urgent problem without a location."
+},
+{
+  "report": "I live in Tacoma and want to report a broken sidewalk, but I do not know the address where it happened.",
+  "location_words": [],
+  "note": "Mentions Tacoma as background information, not the location of the problem."
+},
+{
+  "report": "There is a damaged utility pole on the left side. Please send someone to inspect it.",
+  "location_words": [],
+  "note": "Relative direction without a street, landmark, or identifiable location."
+},
+{
+  "report": "I noticed a strange noise coming from a drainage system yesterday evening. It has become louder today, and I am concerned that something might be damaged underground.",
+  "location_words": [],
+  "note": "Long report with several details but no actual location reference."
+},
+
+{
+  "report": "I live on Cedar Ave, but I noticed a broken traffic sign somewhere else yesterday.",
+  "location_words": [],
+  "note": "The home address is not the incident location."
+},
+{
+  "report": "A water leak was reported near the entrance of the community swimming pool yesterday afternoon.",
+  "location_words": ["swimming", "pool"],
+  "note": "Location described by a public facility."
+},
+{
+  "report": "The sidewalk on the opposite side of N 15th St has several dangerous cracks.",
+  "location_words": ["15th"],
+  "note": "Relative direction with an identifiable street reference."
+},
+{
+  "report": "I was driving along Pacific Ave when I received a call about a fallen tree at an unknown location.",
+  "location_words": [],
+  "note": "The named street is unrelated to the incident."
+},
+{
+  "report": "Several traffic signs are damaged around the entrance to the public parking garage near Commerce St.",
+  "location_words": ["Commerce"],
+  "note": "Location with a facility and a nearby street."
+},
+
+{
+  "report": "Since last Friday, a streetlight near the intersection of S 9th St and Market St has been flickering every evening. It sometimes goes completely dark.",
+  "location_words": ["9th", "Market"],
+  "note": "Detailed report with a time expression and an intersection."
+},
+{
+  "report": "There are several potholes on E 29th St. One is close to the bus stop, and another is farther down the same road. Cars have been swerving to avoid them.",
+  "location_words": ["29th"],
+  "note": "Multiple problems along the same street."
+},
+{
+  "report": "A large amount of trash has been dumped behind the community center on S 56th St. The pile has grown over the past two days.",
+  "location_words": ["56th"],
+  "note": "Longer report with a street, landmark, and time."
+},
+{
+  "report": "The drainage system has been making unusual noises for several nights. Water is also collecting nearby, but I cannot identify exactly where the problem is located.",
+  "location_words": [],
+  "note": "Multiple symptoms and a time expression, but no identifiable location."
+},
+{
+  "report": "A fallen tree has damaged the fence along N 30th St, just east of Pearl St. Branches are blocking part of the sidewalk, making it difficult for pedestrians to pass.",
+  "location_words": ["30th", "Pearl"],
+  "note": "Multiple related problems at a specific location."
+},
+{
+  "report": "Residents have reported a broken streetlight outside the library on Tacoma Ave since Tuesday. The area is very dark at night, and people are concerned about pedestrian safety.",
+  "location_words": ["Tacoma"],
+  "note": "Detailed community report with location, time, and safety concerns."
+}
+
 ]
