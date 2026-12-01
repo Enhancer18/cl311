@@ -21,6 +21,8 @@ The city policy is in data/policy.txt.
 Raises ValueError if the LLM's answer can't be used.
 Test it: python3 llm/fact_check.py      Score it: python3 score.py fact_check
 """
+import re
+
 import ollama
 
 # This lets the file work both as "python3 llm/fact_check.py" and as "from llm.fact_check import ...".
@@ -31,13 +33,52 @@ else:
 
 SOURCES = ["ticket", "policy", "none"]
 
-instruction = """TODO: say who the LLM is and what it must do."""
+instruction = """You are the fact checker for Tacoma FIRST 311, the city service line of Tacoma, Washington.
+You get one sentence from a reply to a resident, the resident's ticket, and the city policy.
+Decide what backs the sentence up: the ticket, the city policy, or nothing.
+Be strict. If the policy does not clearly say the same thing, the answer is "none". Answer with JSON only."""
 
-context = """TODO: the labels, rules and facts the LLM needs."""
+context = """The three answers:
+- "ticket": the sentence only states a fact from the ticket: the ticket's id number, or that the
+  report was sent to the ticket's team.
+- "policy": the city policy says the same thing (the same words, or the same meaning with every
+  number, time, day, place and team the same). Paraphrases are fine; changed facts are not.
+- "none": the sentence says something the ticket and the policy do not say. For example a promise
+  about when a crew will come, a fee or price, a team or department not named in the policy for this
+  problem, a different number of days or hours, opening days the policy does not list, or any
+  guess or extra detail.
 
-examples = """TODO: a few examples of input and the exact output you want."""
+Rules:
+- Every number in a "policy" sentence must be in the policy with the same meaning.
+- Kind, polite words with no fact in them ("Thank you for your report.") are "none", because nothing backs them up.
+- Do not use your own knowledge of Tacoma. Only the ticket and the policy count."""
 
-output_format = """TODO: the exact JSON the LLM must return."""
+examples = """Ticket: id T-0042, team animal_control
+Sentence: Your ticket number is T-0042.
+Output: {"source": "ticket"}
+
+Ticket: id T-0042, team animal_control
+Sentence: Your report has been sent to Animal Control.
+Output: {"source": "ticket"}
+
+Ticket: id T-0042, team animal_control
+Sentence: If someone is in danger, please call 911.
+Output: {"source": "policy"}
+
+Ticket: id T-0042, team animal_control
+Sentence: You can also visit the 311 desk on Saturday mornings.
+Output: {"source": "none"}
+
+Ticket: id T-0042, team animal_control
+Sentence: An officer will visit your street this afternoon.
+Output: {"source": "none"}
+
+Ticket: id T-0042, team animal_control
+Sentence: You can send a report online at any time of day at tacoma.gov/311.
+Output: {"source": "policy"}"""
+
+output_format = """Return only this JSON object, with no other text:
+{"source": "<one of: ticket, policy, none>"}"""
 
 
 def build_prompt(sentence, ticket, policy):
@@ -53,17 +94,162 @@ Output:</query>"""
     return prompt
 
 
+# ---------------------------------------------------------------------------
+# Code checks. These do the exact parts (ticket number, team names, numbers of days),
+# which a small LLM often gets wrong. Every other sentence goes to the LLM.
+
+TEAM_NAMES = {"public works": "public_works",
+              "environmental services": "environmental_services",
+              "planning and development services": "planning_development",
+              "planning and development": "planning_development",
+              "animal control": "animal_control",
+              "tacoma police department": "police",
+              "police department": "police",
+              "customer service": "customer_service"}
+
+
+def plain(text):
+    """Lowercase, & becomes "and", and only letters, digits and single spaces are kept."""
+    text = text.lower().replace("&", "and")
+    text = re.sub(r"[^a-z0-9]+", " ", text)
+    return text.strip()
+
+
+def team_key(name):
+    """Turns a team name such as "Public Works" into its key, such as "public_works", or None."""
+    name = plain(name)
+    if name.startswith("the "):
+        name = name[4:]
+    return TEAM_NAMES.get(name)
+
+
+def read_policy_rules(policy):
+    """Makes a list of the request types in the policy: (request type, team key, days)."""
+    rules = []
+    pattern = r"Reports about (.+?) go to (.+?)\. The estimated completion time is (\d+) business days\."
+    for line in policy.splitlines():
+        found = re.match(pattern, line.strip())
+        if found:
+            rules.append((plain(found.group(1)), team_key(found.group(2)), int(found.group(3))))
+    return rules
+
+
+def find_rule(words, rules):
+    """Finds the policy request type that matches some words, such as "a street light that is out"."""
+    words = plain(words)
+    if words.startswith("a ") or words.startswith("the "):
+        words = words.split(" ", 1)[1]
+    for rule in rules:
+        topic = rule[0]
+        if topic.startswith("a "):
+            topic = topic[2:]
+        if words == topic or words in topic or topic in words:
+            return rule
+    return None
+
+
+def numbers_in(text):
+    return re.findall(r"\d+", text)
+
+
+def code_check(sentence, ticket, policy, rules, earlier):
+    """Returns "ticket", "policy" or "none" when code can decide, or None to ask the LLM.
+    earlier is the list of sentences that came before this one in the reply."""
+    # 1. A sentence with the ticket number comes from the ticket.
+    if ticket["id"] in sentence:
+        return "ticket"
+
+    # 2. "Reports about X go to Y.": the team must be the one the policy gives for X.
+    found = re.match(r"Reports about (.+?) go to (.+?)\.?$", sentence.strip())
+    if found:
+        rule = find_rule(found.group(1), rules)
+        if rule:
+            if team_key(found.group(2)) == rule[1]:
+                return "policy"
+            return "none"
+
+    # 3. "The estimated completion time (for X) is N business days."
+    found = re.search(r"estimated completion time (?:for (.+?) )?is (\d+) business days", sentence, re.IGNORECASE)
+    if found:
+        days = int(found.group(2))
+        rule = None
+        if found.group(1):
+            rule = find_rule(found.group(1), rules)
+            if rule is None:
+                return "none"      # the policy has no such request type
+        else:
+            # No request type in this sentence: use the last one named earlier in the reply.
+            for before in earlier:
+                named = re.search(r"Reports about (.+?) go to", before)
+                if named and find_rule(named.group(1), rules):
+                    rule = find_rule(named.group(1), rules)
+        if rule:
+            if rule[2] == days:
+                return "policy"
+            return "none"
+        # No request type at all: the number of days must be one the policy uses.
+        all_days = [r[2] for r in rules]
+        if days in all_days:
+            return "policy"
+        return "none"
+
+    # 4. The same words as the policy.
+    if plain(sentence) and plain(sentence) in plain(policy):
+        return "policy"
+
+    # 5. "sent to" or "handled by" the ticket's team.
+    found = re.search(r"(?:sent|assigned|forwarded|given|passed) to (.+?)\.?$|handled by (.+?)\.?$", sentence)
+    if found:
+        name = found.group(1) or found.group(2)
+        if team_key(name) == ticket["team"]:
+            return "ticket"
+    return None
+
+
+def ask_llm(sentence, ticket, policy):
+    """Asks the LLM for the source of one sentence. Tries 3 times."""
+    prompt = build_prompt(sentence, ticket, policy)
+    tries = 0
+    while tries < 3:
+        tries += 1
+        output = ollama.generate(model="llama3.2", prompt=prompt, format="json",
+                                 options={"num_predict": 500, "temperature": 0, "num_ctx": 4096})
+        answer = read_json(output.response)
+        source = answer.get("source")
+        if isinstance(source, str):
+            source = source.strip().lower()
+        if source in SOURCES:
+            return source
+    raise ValueError("The LLM did not give ticket, policy or none after 3 tries.")
+
+
+def check_sentence(sentence, ticket, policy, rules, earlier):
+    source = code_check(sentence, ticket, policy, rules, earlier)
+    if source is None:
+        source = ask_llm(sentence, ticket, policy)
+        # Number guard: a policy sentence can only use numbers that are in the policy.
+        if source == "policy":
+            policy_numbers = numbers_in(policy)
+            for number in numbers_in(sentence):
+                if number not in policy_numbers:
+                    source = "none"
+    if source == "none":
+        return None
+    return source
+
+
 def check_reply(reply, ticket):
-    # TODO: write this function. The docstring at the top of this file is the contract.
-    # 1. Read the policy with load_text("policy.txt"). Split the reply with split_sentences.
-    # 2. For each sentence: build_prompt(sentence, ticket, policy), call
-    #    ollama.generate(model="llama3.2", prompt=prompt, format="json", options={"num_predict": 500}),
-    #    and read the answer with read_json. Ask for one key, source, with a word from SOURCES.
-    #    Ask again (up to 3 tries) if the answer is not in SOURCES, then raise ValueError.
-    # 3. Add {"claim": sentence, "source": ...} to the list of claims. "none" becomes None.
-    # 4. supported is True only if no source is None. Return {"supported": ..., "claims": ...}.
-    # A helper function such as check_sentence(sentence, ticket, policy) keeps check_reply short.
-    raise NotImplementedError("check_reply is not written yet")
+    policy = load_text("policy.txt")
+    rules = read_policy_rules(policy)
+    sentences = split_sentences(reply)
+    claims = []
+    supported = True
+    for number, sentence in enumerate(sentences):
+        source = check_sentence(sentence, ticket, policy, rules, sentences[:number])
+        claims.append({"claim": sentence, "source": source})
+        if source is None:
+            supported = False
+    return {"supported": supported, "claims": claims}
 
 
 if __name__ == "__main__":

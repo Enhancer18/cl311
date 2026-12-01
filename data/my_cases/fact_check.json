@@ -1,13 +1,304 @@
 [
   {
-    "reply": "Your ticket number is T-0007. Reports about tree problems go to Planning & Development Services. A crew will come tomorrow.",
-    "ticket_id": "T-0007",
+    "reply": "Your ticket number is T-0101. Reports about tree problems go to Planning & Development Services. The estimated completion time is 14 business days.",
+    "ticket_id": "T-0101",
     "team": "planning_development",
+    "sources": [
+      "ticket",
+      "policy",
+      "policy"
+    ]
+  },
+  {
+    "reply": "Your ticket number is T-0102. Reports about tree problems go to Public Works.",
+    "ticket_id": "T-0102",
+    "team": "planning_development",
+    "sources": [
+      "ticket",
+      null
+    ],
+    "note": "Hard: the request type is real, but the policy sends it to a different team."
+  },
+  {
+    "reply": "Your ticket number is T-0103. Reports about noise complaints go to Tacoma Police Department. The estimated completion time is 10 business days.",
+    "ticket_id": "T-0103",
+    "team": "police",
     "sources": [
       "ticket",
       "policy",
       null
     ],
-    "note": "Sample case: change it or replace it with your own."
+    "note": "Hard: 10 business days is in the policy, but noise complaints take 14."
+  },
+  {
+    "reply": "Your ticket number is T-0104. Reports about sidewalk problems go to Public Works. The estimated completion time is 10 business days.",
+    "ticket_id": "T-0104",
+    "team": "public_works",
+    "sources": [
+      "ticket",
+      "policy",
+      "policy"
+    ]
+  },
+  {
+    "reply": "Your ticket number is T-0105. Reports about parking problems go to Public Works. The estimated completion time for parking problems is 14 business days.",
+    "ticket_id": "T-0105",
+    "team": "public_works",
+    "sources": [
+      "ticket",
+      "policy",
+      "policy"
+    ]
+  },
+  {
+    "reply": "Your ticket number is T-0106. The estimated completion time for alley grading and maintenance is 7 business days.",
+    "ticket_id": "T-0106",
+    "team": "public_works",
+    "sources": [
+      "ticket",
+      null
+    ],
+    "note": "Hard: 7 days is a real policy time, but alley grading takes 70."
+  },
+  {
+    "reply": "Your ticket number is T-0107. Reports about animal problems go to Animal Control. An officer will come to your home today.",
+    "ticket_id": "T-0107",
+    "team": "animal_control",
+    "sources": [
+      "ticket",
+      "policy",
+      null
+    ]
+  },
+  {
+    "reply": "Your ticket number is T-0108. For an emergency, call 911.",
+    "ticket_id": "T-0108",
+    "team": "police",
+    "sources": [
+      "ticket",
+      "policy"
+    ]
+  },
+  {
+    "reply": "Your ticket number is T-0109. Inside Tacoma city limits, you can call 3-1-1.",
+    "ticket_id": "T-0109",
+    "team": "customer_service",
+    "sources": [
+      "ticket",
+      "policy"
+    ],
+    "note": "Reworded policy sentence: the meaning is the same."
+  },
+  {
+    "reply": "Your ticket number is T-0110. The Tacoma FIRST 311 desk is open Monday to Friday, 8 a.m. to 5 p.m.",
+    "ticket_id": "T-0110",
+    "team": "customer_service",
+    "sources": [
+      "ticket",
+      "policy"
+    ]
+  },
+  {
+    "reply": "Your ticket number is T-0111. The 311 desk is open on Saturdays and Sundays.",
+    "ticket_id": "T-0111",
+    "team": "customer_service",
+    "sources": [
+      "ticket",
+      null
+    ],
+    "note": "Hard: sounds like the policy, but the policy says Monday to Friday."
+  },
+  {
+    "reply": "Your ticket number is T-0112. The Tacoma FIRST 311 desk is at 747 Market Street, 2nd floor.",
+    "ticket_id": "T-0112",
+    "team": "customer_service",
+    "sources": [
+      "ticket",
+      "policy"
+    ]
+  },
+  {
+    "reply": "Your ticket number is T-0113. The 311 desk is at 747 Pacific Avenue.",
+    "ticket_id": "T-0113",
+    "team": "customer_service",
+    "sources": [
+      "ticket",
+      null
+    ],
+    "note": "Hard: the number 747 is in the policy, but the street is wrong."
+  },
+  {
+    "reply": "Your ticket number is T-0114. Your report has been sent to Environmental Services. There is no charge for this service.",
+    "ticket_id": "T-0114",
+    "team": "environmental_services",
+    "sources": [
+      "ticket",
+      "ticket",
+      null
+    ],
+    "note": "Hard: no charge sounds harmless, but the policy says nothing about cost."
+  },
+  {
+    "reply": "Your ticket number is T-0115. Your report has been sent to Public Works.",
+    "ticket_id": "T-0115",
+    "team": "animal_control",
+    "sources": [
+      "ticket",
+      null
+    ],
+    "note": "Hard: the ticket's team is Animal Control, so this sentence is wrong."
+  },
+  {
+    "reply": "Your ticket number is T-0116. Reports about graffiti on buildings and private property go to Planning & Development Services. The estimated completion time is 14 business days. A city inspector will call you within 2 days.",
+    "ticket_id": "T-0116",
+    "team": "planning_development",
+    "sources": [
+      "ticket",
+      "policy",
+      "policy",
+      null
+    ]
+  },
+  {
+    "reply": "Your ticket number is T-0117. Reports about a missing manhole or storm drain cover go to Environmental Services. The estimated completion time is 5 business days.",
+    "ticket_id": "T-0117",
+    "team": "environmental_services",
+    "sources": [
+      "ticket",
+      "policy",
+      "policy"
+    ]
+  },
+  {
+    "reply": "Your ticket number is T-0118. Reports about spills and water pollution go to Environmental Services. The estimated completion time is 10 business days.",
+    "ticket_id": "T-0118",
+    "team": "environmental_services",
+    "sources": [
+      "ticket",
+      "policy",
+      null
+    ],
+    "note": "Hard: spills take 7 business days, not 10."
+  },
+  {
+    "reply": "Your ticket number is T-0119. You can report problems online 24 hours a day at tacoma.gov/311.",
+    "ticket_id": "T-0119",
+    "team": "customer_service",
+    "sources": [
+      "ticket",
+      "policy"
+    ]
+  },
+  {
+    "reply": "Your ticket number is T-0120. From anywhere, you can call (253) 591-5000.",
+    "ticket_id": "T-0120",
+    "team": "customer_service",
+    "sources": [
+      "ticket",
+      "policy"
+    ]
+  },
+  {
+    "reply": "Your ticket number is T-0121. From anywhere, you can call (253) 591-6000.",
+    "ticket_id": "T-0121",
+    "team": "customer_service",
+    "sources": [
+      "ticket",
+      null
+    ],
+    "note": "Hard: one digit of the phone number is wrong."
+  },
+  {
+    "reply": "Your ticket number is T-0122. Reports about leash law violations go to Animal Control. The estimated completion time is 10 business days. The owner of the dog will receive a $100 fine.",
+    "ticket_id": "T-0122",
+    "team": "animal_control",
+    "sources": [
+      "ticket",
+      "policy",
+      "policy",
+      null
+    ]
+  },
+  {
+    "reply": "Your ticket number is T-0123. Reports about general police issues go to Tacoma Police Department. The estimated completion time is 10 business days.",
+    "ticket_id": "T-0123",
+    "team": "police",
+    "sources": [
+      "ticket",
+      "policy",
+      "policy"
+    ]
+  },
+  {
+    "reply": "Your ticket number is T-0124. Reports about a broken pedestrian push button or crossing beacon go to Public Works. The estimated completion time is 15 business days.",
+    "ticket_id": "T-0124",
+    "team": "public_works",
+    "sources": [
+      "ticket",
+      "policy",
+      "policy"
+    ]
+  },
+  {
+    "reply": "Your ticket number is T-0125. Reports about neighborhood traffic calming go to Public Works. The estimated completion time is 18 business days.",
+    "ticket_id": "T-0125",
+    "team": "public_works",
+    "sources": [
+      "ticket",
+      "policy",
+      null
+    ],
+    "note": "Hard: the policy says 180 business days, not 18."
+  },
+  {
+    "reply": "Your ticket number is T-0126. Reports about overgrown plants on private property go to Planning & Development Services. Your neighbor will be told who made the report.",
+    "ticket_id": "T-0126",
+    "team": "planning_development",
+    "sources": [
+      "ticket",
+      "policy",
+      null
+    ]
+  },
+  {
+    "reply": "Your ticket number is T-0127. Tacoma FIRST 311 means Fast Information Resource Service Team.",
+    "ticket_id": "T-0127",
+    "team": "customer_service",
+    "sources": [
+      "ticket",
+      "policy"
+    ]
+  },
+  {
+    "reply": "Your ticket number is T-0128. Tacoma FIRST 311 means Fast Response Service Team.",
+    "ticket_id": "T-0128",
+    "team": "customer_service",
+    "sources": [
+      "ticket",
+      null
+    ],
+    "note": "Hard: close to the policy, but the name is wrong."
+  },
+  {
+    "reply": "Your ticket number is T-0129. Reports about visibility problems at an intersection go to Public Works. The estimated completion time is 30 business days. The 311 desk is closed on holidays.",
+    "ticket_id": "T-0129",
+    "team": "public_works",
+    "sources": [
+      "ticket",
+      "policy",
+      "policy",
+      "policy"
+    ],
+    "note": "The last sentence rewords the policy: open Monday to Friday except on holidays."
+  },
+  {
+    "reply": "Your ticket number is T-0130. Reports about a missing or damaged guardrail, barrier or fence go to Public Works. The estimated completion time is 88 business days.",
+    "ticket_id": "T-0130",
+    "team": "public_works",
+    "sources": [
+      "ticket",
+      "policy",
+      "policy"
+    ]
   }
 ]
