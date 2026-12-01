@@ -1,10 +1,250 @@
 [
   {
-    "message": "Hay un bache muy grande en la calle S 38th, cerca de la escuela.",
+    "message": "There is a pothole on S 19th St near Union Ave.",
+    "language": "English",
+    "keep": [
+      "S 19th St",
+      "Union Ave"
+    ],
+    "note": "English baseline; preserve original wording."
+  },
+  {
+    "message": "The streetlight at Pacific Ave and S 38th St is out.",
+    "language": "English",
+    "keep": [
+      "Pacific Ave",
+      "S 38th St"
+    ],
+    "note": "English streetlight report."
+  },
+  {
+    "message": "Please remove the trash near Wright Park.",
+    "language": "English",
+    "keep": [
+      "Wright Park"
+    ],
+    "note": "English named landmark."
+  },
+  {
+    "message": "Water was leaking from a pipe on Tacoma Ave yesterday, but the leak has stopped. The sidewalk is still flooded near 1200 Broadway.",
+    "language": "English",
+    "keep": [
+      "Tacoma Ave",
+      "1200 Broadway"
+    ],
+    "note": "Hard: Two locations, past and present conditions, and multiple problems."
+  },
+  {
+    "message": "I saw a broken sidewalk at 1200 Broadway.",
+    "language": "English",
+    "keep": [
+      "1200 Broadway"
+    ],
+    "note": "English address with a number."
+  },
+  {
+    "message": "The stop sign on N 21st St is leaning.",
+    "language": "English",
+    "keep": [
+      "N 21st St"
+    ],
+    "note": "English safety issue."
+  },
+  {
+    "message": "There is a lot of graffiti by Point Defiance Park.",
+    "language": "English",
+    "keep": [
+      "Point Defiance"
+    ],
+    "note": "English landmark with several words."
+  },
+  {
+    "message": "A tree branch is blocking the road on S 56th St.",
+    "language": "English",
+    "keep": [
+      "56th"
+    ],
+    "note": "English emergency-style report."
+  },
+  {
+    "message": "The sidewalk next to Lincoln High School is flooded.",
+    "language": "English",
+    "keep": [
+      "Lincoln"
+    ],
+    "note": "English school landmark."
+  },
+  {
+    "message": "The broken light at 2501 Pacific Ave has not been fixed.",
+    "language": "English",
+    "keep": [
+      "2501",
+      "Pacific"
+    ],
+    "note": "English past-tense report and street number."
+  },
+  {
+    "message": "Hay basura acumulada en Pacific Ave cerca de S 38th St.",
     "language": "Spanish",
+    "keep": [
+      "Pacific",
+      "S 38th St"
+    ],
+    "note": "Spanish with two street references."
+  },
+  {
+    "message": "La farola de S 19th St no funciona desde ayer.",
+    "language": "Spanish",
+    "keep": [
+      "S 19th St"
+    ],
+    "note": "Spanish streetlight report mentioning time."
+  },
+  {
+    "message": "S 38th St 附近的路灯坏了，请尽快修理。",
+    "language": "Chinese",
+    "keep": [
+      "S 38th St"
+    ],
+    "note": "Chinese with a street name written in Latin characters."
+  },
+  {
+    "message": "Pacific Ave 上有一个很深的坑，请尽快修理。",
+    "language": "Chinese",
+    "keep": [
+      "Pacific"
+    ],
+    "note": "Chinese request with English street name."
+  },
+  {
+    "message": "1200 Broadway 附近的排水沟堵住了，下雨时会积水。",
+    "language": "Chinese",
+    "keep": [
+      "1200 Broadway"
+    ],
+    "note": "Hard: Chinese with number and weather condition."
+  },
+  {
+    "message": "Le trottoir sur Union Ave est cassé près de l'école.",
+    "language": "French",
+    "keep": [
+      "Union"
+    ],
+    "note": "French sidewalk report."
+  },
+  {
+    "message": "Le lampadaire au 2501 Pacific Ave ne fonctionne plus.",
+    "language": "French",
+    "keep": [
+      "2501 Pacific Ave"
+    ],
+    "note": "French address and streetlight."
+  },
+  {
+    "message": "Il y a des déchets à Wright Park, mais pas sur la route.",
+    "language": "French",
+    "keep": [
+      "Wright Park"
+    ],
+    "note": "Hard: French negation; preserve the distinction."
+  },
+  {
+    "message": "S 19th St 근처에 큰 구멍이 있어서 위험합니다.",
+    "language": "Korean",
+    "keep": [
+      "19th"
+    ],
+    "note": "Korean traffic safety report."
+  },
+  {
+    "message": "Union Ave에 쓰레기가 많습니다.",
+    "language": "Korean",
+    "keep": [
+      "Union Ave"
+    ],
+    "note": "Korean trash report with an English street name."
+  },
+  {
+    "message": "Có hai ổ gà trên Union Ave, nhưng chỉ có một ổ gần trường học gây nguy hiểm cho xe đạp.",
+    "language": "Vietnamese",
+    "keep": [
+      "Union Ave"
+    ],
+    "note": "Hard: Vietnamese with multiple potholes, a contrast, and a bicycle safety concern."
+  },
+  {
+    "message": "Đèn đường tại S 38th St đã hỏng, xin kiểm tra.",
+    "language": "Vietnamese",
     "keep": [
       "38th"
     ],
-    "note": "Sample case: change it or replace it with your own."
+    "note": "Vietnamese streetlight issue."
+  },
+  {
+    "message": "Pacific Ave の道路に大きな穴があります。",
+    "language": "Japanese",
+    "keep": [
+      "Pacific"
+    ],
+    "note": "Japanese road report."
+  },
+  {
+    "message": "S 56th St ではごみが散乱していますが、道路は通れます。",
+    "language": "Japanese",
+    "keep": [
+      "56th"
+    ],
+    "note": "Hard: Japanese contrast; road still passable."
+  },
+  {
+    "message": "На Union Ave не работает уличный фонарь.",
+    "language": "Russian",
+    "keep": [
+      "Union Ave"
+    ],
+    "note": "Russian streetlight problem."
+  },
+  {
+    "message": "Auf S 38th St ist der Gehweg beschädigt.",
+    "language": "German",
+    "keep": [
+      "38th"
+    ],
+    "note": "German sidewalk report."
+  },
+  {
+    "message": "Há um vazamento de água na Pacific Ave, perto do número 2502.",
+    "language": "Portuguese",
+    "keep": [
+      "Pacific",
+      "2502"
+    ],
+    "note": "Portuguese with location number."
+  },
+  {
+    "message": "El semáforo en S 38th St no funciona, pero la señal de STOP todavía está bien.",
+    "language": "Spanish",
+    "keep": [
+      "S 38th St"
+    ],
+    "note": "Hard: Spanish with two different traffic signals and a contrast."
+  },
+  {
+    "message": "虽然 Pacific Ave 的路灯已经修好了，但是 2501 Pacific Ave 附近仍然没有照明。",
+    "language": "Chinese",
+    "keep": [
+      "Pacific Ave",
+      "2501"
+    ],
+    "note": "Hard: Chinese contrast between a repaired light and an unresolved lighting problem."
+  },
+  {
+    "message": "The streetlight at S 19th St was repaired yesterday, but the one near Union Ave is still broken.",
+    "language": "English",
+    "keep": [
+      "S 19th St",
+      "Union Ave"
+    ],
+    "note": "Hard: English with past and current conditions at two locations."
   }
 ]
