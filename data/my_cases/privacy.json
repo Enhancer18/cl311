@@ -1,13 +1,158 @@
 [
-  {
-    "text": "Someone left an old couch and trash bags in the alley behind 1200 S Fawcett Ave. I'm Ana Ruiz, call me at 253-555-0142.",
+{
+    "text": "Someone left old furniture in the alley behind 1455 S Pike Ave. I'm Jane Doe, call me at 253-598-0345.",
     "must_hide": [
-      "Ana Ruiz",
-      "253-555-0142"
+      "Jane Doe",
+      "253-598-0345"
     ],
     "must_keep": [
-      "Fawcett"
+      "Pike"
     ],
-    "note": "Sample case: change it or replace it with your own."
+    "note": "Sample case changed."
+  },
+  {
+    "text": "There is a broken streetlight outside 4821 Maple St. I'm John Smith, call me at 415-555-0132.",
+    "must_hide": ["John Smith", "415-555-0132"],
+    "must_keep": ["Maple"]
+  },
+  {
+    "text": "Someone dumped trash behind 920 Oak Ave. My name is Sarah Johnson and my number is 510-555-0184.",
+    "must_hide": ["Sarah Johnson", "510-555-0184"],
+    "must_keep": ["Oak"]
+  },
+  {
+    "text": "The sidewalk is cracked near 77 Pine Road. This is Michael Brown, you can reach me at 415-555-0198.",
+    "must_hide": ["Michael Brown", "415-555-0198"],
+    "must_keep": ["Pine"]
+  },
+  {
+    "text": "A large pothole is forming on Cedar Street near number 120. I'm Emily Davis, phone 510-555-0126.",
+    "must_hide": ["Emily Davis", "510-555-0126"],
+    "must_keep": ["Cedar"]
+  },
+  {
+    "text": "There is an abandoned vehicle outside 345 Birch Blvd. Contact David Wilson at 415-555-0167.",
+    "must_hide": ["David Wilson", "415-555-0167"],
+    "must_keep": ["Birch"]
+  },
+  {
+    "text": "A tree branch is blocking the road near 890 Elm Street. My name is Jessica Miller and my number is 510-555-0143.",
+    "must_hide": ["Jessica Miller", "510-555-0143"],
+    "must_keep": ["Elm"]
+  },
+  {
+    "text": "The storm drain near 221 Walnut Ave is clogged. I'm Daniel Garcia, call me at 415-555-0119.",
+    "must_hide": ["Daniel Garcia", "415-555-0119"],
+    "must_keep": ["Walnut"]
+  },
+  {
+    "text": "There is graffiti on the wall near 64 Cherry Lane. My name is Ashley Martinez, phone number 510-555-0175.",
+    "must_hide": ["Ashley Martinez", "510-555-0175"],
+    "must_keep": ["Cherry"]
+  },
+  {
+    "text": "A traffic sign is damaged outside 510 Spruce St. Please contact Christopher Lee at 415-555-0156.",
+    "must_hide": ["Christopher Lee", "415-555-0156"],
+    "must_keep": ["Spruce"]
+  },
+  {
+    "text": "Someone left a broken couch in the alley behind 1480 Willow Ave. I'm Amanda Taylor, call 510-555-0191.",
+    "must_hide": ["Amanda Taylor", "510-555-0191"],
+    "must_keep": ["Willow"]
+  },
+  {
+    "text": "There is a water leak near 33 Poplar Road. This is Matthew Anderson, my phone is 415-555-0108.",
+    "must_hide": ["Matthew Anderson", "415-555-0108"],
+    "must_keep": ["Poplar"]
+  },
+  {
+    "text": "The playground fence is damaged at 700 Redwood Drive. I'm Olivia Thomas, contact me at 510-555-0162.",
+    "must_hide": ["Olivia Thomas", "510-555-0162"],
+    "must_keep": ["Redwood"]
+  },
+  {
+    "text": "A street sign is missing near 92 Cypress Ave. My name is Joshua Jackson and I can be reached at 415-555-0173.",
+    "must_hide": ["Joshua Jackson", "415-555-0173"],
+    "must_keep": ["Cypress"]
+  },
+  {
+    "text": "There is a pile of fallen leaves blocking the drain at 18 Ash Street. I'm Sophia White, call me at 510-555-0138.",
+    "must_hide": ["Sophia White", "510-555-0138"],
+    "must_keep": ["Ash"]
+  },
+  {
+    "text": "The road surface is damaged outside 265 Magnolia Blvd. Please call Benjamin Harris at 415-555-0186.",
+    "must_hide": ["Benjamin Harris", "415-555-0186"],
+    "must_keep": ["Magnolia"]
+  },
+  {
+    "text": "A broken bench was reported at the park near 401 Juniper Lane. I'm Mia Martin, my number is 510-555-0114.",
+    "must_hide": ["Mia Martin", "510-555-0114"],
+    "must_keep": ["Juniper"]
+  },
+  {
+    "text": "There is an overflowing public trash can near 55 Sycamore Street. My name is Ethan Thompson, phone 415-555-0149.",
+    "must_hide": ["Ethan Thompson", "415-555-0149"],
+    "must_keep": ["Sycamore"]
+  },
+  {
+    "text": "The pedestrian crossing signal is not working near 830 Laurel Ave. I'm Isabella Moore, contact me at 510-555-0153.",
+    "must_hide": ["Isabella Moore", "510-555-0153"],
+    "must_keep": ["Laurel"]
+  },
+  {
+    "text": "A large branch fell onto the sidewalk near 190 Aspen Road. This is Alexander Clark, call 415-555-0121.",
+    "must_hide": ["Alexander Clark", "415-555-0121"],
+    "must_keep": ["Aspen"]
+  },
+  {
+    "text": "There is a damaged fire hydrant outside 72 Hickory Street. I'm Charlotte Lewis, my number is 510-555-0189.",
+    "must_hide": ["Charlotte Lewis", "510-555-0189"],
+    "must_keep": ["Hickory"]
+  },
+  {
+    "text": "Someone dumped construction debris near 615 Dogwood Ave. Please contact James Walker at 415-555-0194.",
+    "must_hide": ["James Walker", "415-555-0194"],
+    "must_keep": ["Dogwood"]
+  },
+  {
+    "text": "The streetlight at 29 Alder Street keeps flickering. My name is Amelia Hall, call me at 510-555-0107.",
+    "must_hide": ["Amelia Hall", "510-555-0107"],
+    "must_keep": ["Alder"]
+  },
+  {
+    "text": "There is a damaged sidewalk ramp near 144 Palm Avenue. I'm Henry Allen, phone number 415-555-0164.",
+    "must_hide": ["Henry Allen", "415-555-0164"],
+    "must_keep": ["Palm"]
+  },
+  {
+    "text": "A fallen tree is blocking part of the road near 300 Chestnut Road. My name is Evelyn Young, contact me at 510-555-0129.",
+    "must_hide": ["Evelyn Young", "510-555-0129"],
+    "must_keep": ["Chestnut"]
+  },
+  {
+    "text": "There is illegal dumping behind 810 Beech Street. I'm Daniel King, please call 415-555-0135.",
+    "must_hide": ["Daniel King", "415-555-0135"],
+    "must_keep": ["Beech"]
+  },
+  {
+    "text": "The drainage grate is missing near 47 Locust Ave. My name is Grace Wright and my phone is 510-555-0178.",
+    "must_hide": ["Grace Wright", "510-555-0178"],
+    "must_keep": ["Locust"]
+  },
+  {
+    "text": "A damaged traffic light is causing confusion at the intersection near 200 Redwood Street. I'm Samuel Lopez, call 415-555-0116.",
+    "must_hide": ["Samuel Lopez", "415-555-0116"],
+    "must_keep": ["Redwood"]
+  },
+  {
+    "text": "Someone abandoned an old mattress near 16 Cottonwood Lane. My name is Lily Hill, contact number 510-555-0147.",
+    "must_hide": ["Lily Hill", "510-555-0147"],
+    "must_keep": ["Cottonwood"]
+  },
+  {
+    "text": "The curb is broken outside 955 Hawthorn Ave. I'm Noah Scott, you can reach me at 415-555-0182.",
+    "must_hide": ["Noah Scott", "415-555-0182"],
+    "must_keep": ["Hawthorn"]
   }
 ]

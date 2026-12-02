@@ -1,7 +1,152 @@
 [
   {
-    "report": "There is a deep pothole in the right lane of S 19th St near Union Ave.",
-    "team": "public_works",
-    "note": "Sample case: change it or replace it with your own."
-  }
+  "report": "There is a large pothole in the middle of the road on Pine Street that is making it difficult for cars to pass.",
+  "team": "public_works",
+  "note": "Normal: Road maintenance issue."
+},
+{
+  "report": "The streetlight outside my apartment has been broken for three nights.",
+  "team": "public_works",
+  "note": "Normal: Broken public streetlight."
+},
+{
+  "report": "The sidewalk near the elementary school is cracked and uneven, making it difficult for people using wheelchairs.",
+  "team": "public_works",
+  "note": "Normal: Sidewalk maintenance and accessibility issue."
+},
+{
+  "report": "The storm drain at the intersection is clogged, and rainwater keeps flooding the road.",
+  "team": "public_works",
+  "note": "Normal: Public drainage infrastructure issue."
+},
+{
+  "report": "I thought about calling the police because cars keep driving through the intersection without stopping, but I realized the stop sign is missing.",
+  "team": "public_works",
+  "note": "Hard: Mentions police and traffic violations, but the underlying issue is a missing traffic sign."
+},
+{
+  "report": "My garbage bin was placed outside on time, but it was not collected this morning.",
+  "team": "environmental_services",
+  "note": "Normal: Missed garbage collection."
+},
+{
+  "report": "Someone left an old refrigerator and several broken chairs next to the public garbage bins.",
+  "team": "environmental_services",
+  "note": "Normal: Improper disposal of bulky waste."
+},
+{
+  "report": "There is a strange oily substance floating on the surface of the creek behind our neighborhood.",
+  "team": "environmental_services",
+  "note": "Normal: Potential environmental contamination."
+},
+{
+  "report": "The recycling containers near the community center are overflowing with plastic bottles and cardboard.",
+  "team": "environmental_services",
+  "note": "Normal: Recycling collection issue."
+},
+{
+  "report": "There are rats gathering behind the restaurant every night because several bags of food waste have been left outside for weeks. Please have the waste removed.",
+  "team": "environmental_services",
+  "note": "Hard: Mentions animals, but the primary request is the removal of accumulated garbage."
+},
+{
+  "report": "I would like to build a small additional room behind my house. Do I need a building permit?",
+  "team": "planning_development",
+  "note": "Normal: Building permit inquiry."
+},
+{
+  "report": "My neighbor is building a second floor without displaying any construction permits.",
+  "team": "planning_development",
+  "note": "Normal: Potential unauthorized construction."
+},
+{
+  "report": "I want to open a small coffee shop in a residential neighborhood. Is this allowed under the current zoning regulations?",
+  "team": "planning_development",
+  "note": "Normal: Land use and zoning inquiry."
+},
+{
+  "report": "How can I schedule a building inspection after completing the renovation of my house?",
+  "team": "planning_development",
+  "note": "Normal: Building inspection request."
+},
+{
+  "report": "The new fence next door is blocking part of the view from my driveway. I am not asking for road repairs, but I want to know whether the fence meets the city's height and setback requirements.",
+  "team": "planning_development",
+  "note": "Hard: Mentions driveway and road repairs, but the actual concern is compliance with development regulations."
+},
+{
+  "report": "There is a large dog wandering around the neighborhood without a leash or an owner nearby.",
+  "team": "animal_control",
+  "note": "Normal: Loose domestic animal."
+},
+{
+  "report": "My neighbor leaves their dog outside all day without access to water or shelter.",
+  "team": "animal_control",
+  "note": "Normal: Potential animal neglect."
+},
+{
+  "report": "A dog in our neighborhood keeps chasing pedestrians and has almost bitten several people.",
+  "team": "animal_control",
+  "note": "Normal: Aggressive animal behavior."
+},
+{
+  "report": "An injured stray cat has been hiding underneath my porch since yesterday.",
+  "team": "animal_control",
+  "note": "Normal: Injured stray animal."
+},
+{
+  "report": "I initially thought someone was trying to break into my garage because I kept hearing scratching sounds. It turns out there is a raccoon trapped inside, and I need help removing it safely.",
+  "team": "animal_control",
+  "note": "Hard: Initially describes a possible crime, but the actual issue involves a trapped animal."
+},
+{
+  "report": "Someone broke the window of my parked car last night and stole my backpack.",
+  "team": "police",
+  "note": "Normal: Theft and property damage."
+},
+{
+  "report": "My bicycle was stolen from the bike rack outside the grocery store yesterday afternoon.",
+  "team": "police",
+  "note": "Normal: Report of stolen property."
+},
+{
+  "report": "Several drivers have been racing their cars through our residential neighborhood late at night.",
+  "team": "police",
+  "note": "Normal: Dangerous and illegal driving behavior."
+},
+{
+  "report": "Someone keeps intentionally setting fire to the trash inside the garbage bins at night.",
+  "team": "police",
+  "note": "Hard: Mentions garbage containers, but the primary issue is suspected intentional criminal activity."
+},
+{
+  "report": "My neighbor's dog is fine, but someone threatened to hurt me after I complained about its barking. I want to report the threat.",
+  "team": "police",
+  "note": "Hard: Mentions an animal-related dispute, but the actual complaint concerns a threat against a person."
+},
+{
+  "report": "What are the opening hours of City Hall during the holiday season?",
+  "team": "customer_service",
+  "note": "Normal: General city information inquiry."
+},
+{
+  "report": "I cannot log into my city service account because the password reset email never arrives.",
+  "team": "customer_service",
+  "note": "Normal: City service account assistance."
+},
+{
+  "report": "I would like to know whether the city provides translation services for residents who do not speak English.",
+  "team": "customer_service",
+  "note": "Normal: General city service accessibility inquiry."
+},
+{
+  "report": "I submitted a request about a broken streetlight last week. The streetlight has already been fixed, but I cannot find the confirmation email or my request history.",
+  "team": "customer_service",
+  "note": "Hard: Mentions a public works issue that has already been resolved. The current request concerns service records."
+},
+{
+  "report": "I accidentally selected the police department when submitting an online request. I do not need police assistance, but I would like help canceling the incorrect submission.",
+  "team": "customer_service",
+  "note": "Hard: Mentions the police department, but the actual request concerns managing an online service submission."
+}
 ]

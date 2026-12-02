@@ -22,13 +22,14 @@ Input:
     Sample: "Your ticket number is T-0001.", "Spanish"
 
 Output (dict):
-    translated_reply (str): the reply in that language. Ticket numbers, street names and phone
-                            numbers stay exactly the same. English replies are returned unchanged.
+    translated_reply (str): the reply in that language. Ticket numbers, street names and phone numbers stay exactly the same. English replies are returned unchanged.
     Sample: {"translated_reply": "Su número de ticket es T-0001."}
 
 Raises ValueError if the LLM's answer can't be used.
 Test it: python3 llm/language.py      Score it: python3 score.py language
 """
+import re
+
 import ollama
 
 # This lets the file work both as "python3 llm/language.py" and as "from llm.language import ...".
@@ -37,13 +38,115 @@ if __package__:
 else:
     from utils import read_json
 
-instruction = """TODO: say who the LLM is and what it must do."""
+instruction = """
+You are a translation assistant for CityLink311 in Tacoma.
+Detect the language of residents' messages and translate them into English.
+Translate city replies into the resident's language when requested.
+Do not add, remove, or invent information."""
 
-context = """TODO: the labels, rules and facts the LLM needs."""
+context = """
+Use English language names, such as English, Spanish, Chinese,
+French, Korean, Vietnamese, Japanese, and Russian.
 
-examples = """TODO: a few examples of input and the exact output you want."""
+Translate the message accurately into the requested language.
 
-output_format = """TODO: the exact JSON the LLM must return."""
+CRITICAL RULES:
+Never translate or rewrite street names, addresses, ticket numbers,
+or phone numbers.
+
+Keep names like "2501 Pacific Ave", "S 38th St", and "Union Ave"
+exactly as written, with the same spelling, spacing, and punctuation.
+
+Preserve all numbers, negations, time references, and important details.
+Do not add information that is not in the original message.
+Return only valid JSON.
+For Chinese, Japanese, Korean, and Vietnamese messages,
+translate the meaning accurately and use the correct target language.
+Never generate random characters or mix unrelated languages.
+Keep complete addresses unchanged, even when they appear inside
+non-English sentences.
+
+HOW TO FIND THE LANGUAGE:
+Decide the language from the ordinary words of the sentence
+(verbs, articles, and connecting words such as "el", "la", "pero",
+"est", "und", "và"), not from street names, addresses, or short
+English words like STOP or OK inside the message.
+A Spanish sentence that contains English street names or the word
+STOP is still Spanish. Only say English when the whole sentence is English.
+
+
+WRITING SYSTEM:
+Use the correct writing system for the target language.
+Chinese should use Chinese characters.
+Korean should primarily use Hangul.
+Japanese may include kanji, hiragana, and katakana.
+Preserve English street names, addresses, and ticket numbers exactly.
+Do not generate random characters or unrelated languages.
+
+When translating a message into English, copy any street address
+exactly as written before translating the rest of the sentence.
+Never remove a street name, building number, or location detail.
+
+LANGUAGE DETECTION:
+Identify the language based on the grammar and main sentence,
+not based on street names or examples.
+Do not assume a message is Spanish just because it mentions
+a pothole or a street.
+English sentences using words like "There is", "on", and "near"
+must be classified as English.
+"""
+
+examples = """
+Task: Find the language and translate to English.
+Message: Hay un bache en Pacific Ave.
+Output: {"language": "Spanish", "text": "There is a pothole on Pacific Ave."}
+
+Task: Find the language and translate to English.
+Message: El parque cerca de N 30th St está muy sucio, pero el parking está OK.
+Output: {"language": "Spanish", "text": "The park near N 30th St is very dirty, but the parking is OK."}
+
+Task: Find the language and translate to English.
+Message: The streetlight on S 38th St. is broken.
+Output: {"language": "English", "text": "The streetlight on S 38th St. is broken."}
+
+Task: Translate to Spanish.
+Message: Your ticket number is T-0001.
+Output: {"language": "Spanish", "text": "Su número de ticket es T-0001."}
+
+Task: Translate to Chinese.
+Message: Your ticket number is T-0001.
+Output: {"language": "Chinese", "text": "您的工单号码是 T-0001。"}
+
+Task: Translate to Korean.
+Message: We received your report. Ticket T-0042 is open.
+Output: {"language": "Korean", "text": "신고를 받았습니다. 티켓 번호 T-0042로 접수되었습니다."}
+
+Task: Find the language and translate to English.
+Message: A broken traffic signal is causing delays near Market St.
+Output: {"language": "English", "text": "A broken traffic signal is causing delays near Market St."}
+
+Task: Find the language and translate to English.
+Message: Market St 附近有一棵树倒了。
+Output: {"language": "Chinese", "text": "A tree has fallen near Market St."}
+
+Task: Find the language and translate to English.
+Message: Main St の街灯が壊れています。
+Output: {"language": "Japanese", "text": "The streetlight on Main St is broken."}
+
+Task: Translate to Vietnamese.
+Message: Your ticket number is T-0043.
+Output: {"language": "Vietnamese", "text": "Số phiếu của bạn là T-0043."}
+"""
+
+
+output_format = """
+Return only one JSON object:
+{
+    "language": "Language name in English",
+    "text": "Translated text"
+}
+Both values must be non-empty strings.
+Do not include explanations or Markdown."""
 
 
 def build_prompt(task, message):
@@ -54,6 +157,109 @@ def build_prompt(task, message):
 <query>Task: {task} Message: {message}
 Output:</query>"""
     return prompt
+
+# Words that must come through a translation unchanged.
+# Any word with a digit (38th, 1200, T-0001) must always stay.
+# If the message is mostly in a non-Latin script (Chinese, Korean, Russian...),
+# its Latin words are street names such as "Pacific Ave", so they must stay too.
+def words_to_keep(message):
+    words = re.findall(r"[A-Za-z0-9][A-Za-z0-9-]*", message)
+    keep = [w for w in words if any(ch.isdigit() for ch in w)]
+    non_latin = [ch for ch in message if ch.isalpha() and ord(ch) > 0x24F]
+    if len(non_latin) > len(message) / 4:
+        keep = words
+    return keep
+
+
+# Letters each language must use, so a "Korean" answer in English or Chinese is caught.
+SCRIPTS = {
+    "korean": r"[\uac00-\ud7a3]",
+    "japanese": r"[\u3040-\u30ff]",
+    "chinese": r"[\u4e00-\u9fff]",
+    "mandarin": r"[\u4e00-\u9fff]",
+    "cantonese": r"[\u4e00-\u9fff]",
+    "russian": r"[\u0400-\u04ff]",
+    "ukrainian": r"[\u0400-\u04ff]",
+    "arabic": r"[\u0600-\u06ff]",
+}
+
+
+def answer_problem(answer, message, target):
+    """Returns why the answer can't be used, or None if it is fine."""
+    language = answer.get("language")
+    text = answer.get("text")
+    if not isinstance(language, str) or not language.strip():
+        return "no language"
+    if not isinstance(text, str) or not text.strip():
+        return "no text"
+    lost = [w for w in words_to_keep(message) if w.lower() not in text.lower()]
+    if lost:
+        return f"lost words {lost}"
+    if target and target.lower() != "english":
+        # A translation must be different from the English message.
+        if text.strip() == message.strip():
+            return "text was not translated"
+        script = SCRIPTS.get(target.lower())
+        if script and not re.search(script, text):
+            return f"text is not written in {target}"
+    return None
+
+
+
+def ask(task, message, target=None):
+    prompt = build_prompt(task, message)
+
+    for attempt in range(3):
+        output = ollama.generate(
+            model="llama3.2",
+            prompt=prompt,
+            format="json",
+            options={"num_predict": 500}
+        )
+
+        answer = read_json(output.response)
+
+        if isinstance(answer, dict):
+            language = answer.get("language")
+            text = answer.get("text")
+
+            if (
+                isinstance(language, str)
+                and language.strip()
+                and isinstance(text, str)
+                and text.strip()
+            ):
+                # Check street words when translating into English.
+                if task == "Find the language and translate to English.":
+                    lost = [
+                        word for word in words_to_keep(message)
+                        if word.lower() not in text.lower()
+                    ]
+
+                    if not lost:
+                        return answer
+
+                    prompt = build_prompt(task, message) + f"""
+The previous English translation lost these words: {lost}.
+Translate again and keep these words exactly.
+Return valid JSON with "language" and "text".
+"""
+                    continue
+
+                return answer
+
+        prompt = build_prompt(task, message) + """
+The previous response was invalid.
+Return exactly one JSON object with two non-empty
+string fields: "language" and "text".
+Do not include explanations or Markdown.
+"""
+
+    raise ValueError("AI did not return a valid translation.")
+
+
+
+
 
 
 def translate_inbound(message):
@@ -68,7 +274,33 @@ def translate_inbound(message):
     #    Its text is the back_translation.
     # 4. Return {"language": ..., "english": ..., "back_translation": ...}.
     # Both functions call the LLM in the same way, so a helper function such as ask(task, message) saves code.
-    raise NotImplementedError("translate_inbound is not written yet")
+    answer = ask(
+        "Find the language and translate to English.",
+        message
+    )
+
+    language = answer["language"].strip()
+
+    if language.strip().lower() == "english":
+        return {
+            "language": "English",
+            "english": message,
+            "back_translation": None
+        }
+
+    english = answer["text"]
+
+    back = ask(
+        f"Translate to {language}.",
+        english,
+        language
+    )
+
+    return {
+        "language": language,
+        "english": english,
+        "back_translation": back["text"]
+    }
 
 
 def translate_reply(reply, language):
@@ -77,7 +309,16 @@ def translate_reply(reply, language):
     # 2. Otherwise build_prompt("Translate to <language>.", reply), call the LLM and read_json in the same
     #    way as translate_inbound.
     # 3. Return {"translated_reply": ...}.
-    raise NotImplementedError("translate_reply is not written yet")
+    if language.strip().lower() == "english":
+        return {"translated_reply": reply}
+
+    answer = ask(
+        f"Translate to {language}.",
+        reply,
+        language
+    )
+
+    return {"translated_reply": answer["text"]}
 
 
 if __name__ == "__main__":
