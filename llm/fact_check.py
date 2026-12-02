@@ -39,8 +39,9 @@ Decide what backs the sentence up: the ticket, the city policy, or nothing.
 Be strict. If the policy does not clearly say the same thing, the answer is "none". Answer with JSON only."""
 
 context = """The three answers:
-- "ticket": the sentence only states a fact from the ticket: the ticket's id number, or that the
-  report was sent to the ticket's team.
+- "ticket": the sentence ONLY states the ticket's id number, or that the report was sent to the
+  ticket's team. If the sentence has the ticket number but also says anything else (a date, a promise,
+  what will happen), the ticket does not back it up.
 - "policy": the city policy says the same thing (the same words, or the same meaning with every
   number, time, day, place and team the same). Paraphrases are fine; changed facts are not.
 - "none": the sentence says something the ticket and the policy do not say. For example a promise
@@ -56,6 +57,10 @@ Rules:
 examples = """Ticket: id T-0042, team animal_control
 Sentence: Your ticket number is T-0042.
 Output: {"source": "ticket"}
+
+Ticket: id T-0042, team animal_control
+Sentence: Ticket T-0042 will be closed by Friday.
+Output: {"source": "none"}
 
 Ticket: id T-0042, team animal_control
 Sentence: Your report has been sent to Animal Control.
@@ -108,6 +113,14 @@ TEAM_NAMES = {"public works": "public_works",
               "customer service": "customer_service"}
 
 
+# What a sentence may say around the ticket number and still be only a ticket fact
+# (after plain() and with the ticket number taken out).
+TICKET_ONLY = ["your ticket number is", "your ticket number", "your ticket is", "ticket number",
+               "ticket", "your report was added to ticket", "your report was added to existing ticket",
+               "your report was added to the existing ticket", "this report was added to ticket",
+               "your report is ticket", "your report has been saved as ticket"]
+
+
 def plain(text):
     """Lowercase, & becomes "and", and only letters, digits and single spaces are kept."""
     text = text.lower().replace("&", "and")
@@ -155,9 +168,14 @@ def numbers_in(text):
 def code_check(sentence, ticket, policy, rules, earlier):
     """Returns "ticket", "policy" or "none" when code can decide, or None to ask the LLM.
     earlier is the list of sentences that came before this one in the reply."""
-    # 1. A sentence with the ticket number comes from the ticket.
+    # 1. A sentence with the ticket number is "ticket" only if it says nothing more than
+    #    the ticket number (or that the report went to the ticket's own team).
+    #    "Your ticket T-0001 will be fixed tomorrow." is NOT backed up: the LLM checks it.
     if ticket["id"] in sentence:
-        return "ticket"
+        rest = plain(sentence.replace(ticket["id"], " "))
+        if rest in TICKET_ONLY:
+            return "ticket"
+        return team_sentence(sentence, ticket)
 
     # 2. "Reports about X go to Y.": the team must be the one the policy gives for X.
     found = re.match(r"Reports about (.+?) go to (.+?)\.?$", sentence.strip())
@@ -198,6 +216,11 @@ def code_check(sentence, ticket, policy, rules, earlier):
         return "policy"
 
     # 5. "sent to" or "handled by" the ticket's team.
+    return team_sentence(sentence, ticket)
+
+
+def team_sentence(sentence, ticket):
+    """Returns "ticket" if the sentence only says the report went to the ticket's own team, else None."""
     found = re.search(r"(?:sent|assigned|forwarded|given|passed) to (.+?)\.?$|handled by (.+?)\.?$", sentence)
     if found:
         name = found.group(1) or found.group(2)
@@ -227,10 +250,16 @@ def check_sentence(sentence, ticket, policy, rules, earlier):
     source = code_check(sentence, ticket, policy, rules, earlier)
     if source is None:
         source = ask_llm(sentence, ticket, policy)
+        # The only facts a ticket backs up are its number and its team, and code_check has
+        # already checked both. So if the LLM still says "ticket", the sentence says more
+        # than the ticket does (such as "will be fixed tomorrow"): nothing backs it up.
+        if source == "ticket":
+            source = "none"
         # Number guard: a policy sentence can only use numbers that are in the policy.
+        # The ticket number is taken out first, so its digits do not count.
         if source == "policy":
             policy_numbers = numbers_in(policy)
-            for number in numbers_in(sentence):
+            for number in numbers_in(sentence.replace(ticket["id"], " ")):
                 if number not in policy_numbers:
                     source = "none"
     if source == "none":
