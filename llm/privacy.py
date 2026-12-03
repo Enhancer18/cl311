@@ -230,6 +230,25 @@ def redact(text):
         "items_hidden": items_hidden
     }
 
+def is_private_request(message):
+    """Checks whether someone is asking for private resident information."""
+
+    private_phrases = [
+        "who reported",
+        "who submitted",
+        "who complained",
+        "their phone number",
+        "their email address"
+    ]
+
+    message = message.lower()
+
+    for phrase in private_phrases:
+        if phrase in message:
+            return True
+
+    return False
+
 if __name__ == "__main__":
     text = input("Text: ")
     result = redact(text)
