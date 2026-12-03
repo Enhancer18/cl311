@@ -8,7 +8,7 @@ from llm.details import extract_details
 from llm.duplicates import find_duplicate
 from llm.fact_check import check_reply
 from llm.language import translate_inbound, translate_reply
-from llm.privacy import redact
+from llm.privacy import redact, is_private_request
 from llm.reply import fixed_reply, write_reply
 from llm.sorter import sort_report
 from llm.utils import load_data, save_data
