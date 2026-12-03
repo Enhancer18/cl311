@@ -72,6 +72,20 @@ def handle_report(inbound):
     redacted = redact(inbound["english"])
     text = redacted["redacted_text"]
     sorted_report = sort_report(text)
+    # Step 1.5: handle emergencies(send"call 911")
+    try:
+        if sorted_report["urgency"] == "emergency":
+            reply = "Please call 911 immediately."
+            translated = translate_reply(reply, inbound["language"])
+            return translated["translated_reply"]
+
+    except Exception as error:
+        print(f"Emergency handling error: {error}")
+
+        if sorted_report.get("urgency") == "emergency":
+            return "Please call 911 immediately."
+    raise    
+    
     details = extract_details(text)
 
     # Step 2: make a new ticket, or add the report to an open ticket
