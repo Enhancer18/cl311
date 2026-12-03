@@ -17,6 +17,12 @@ Output (dict):
              "claims": [{"claim": "Your ticket number is T-0001.", "source": "ticket"},
                         {"claim": "A crew will come tomorrow.", "source": None}]}
 
+Two kinds of sentence that Reply adds are checked against the ticket, not the policy:
+    - reply.MISSING_LOCATION is "ticket" only if the ticket's location is None.
+    - "This ticket was opened P business days ago, so about L business days are left (by DATE)."
+      is "ticket" only if P, L and DATE match the ticket's report times (first report = opened,
+      last report = now) and the completion time named earlier in the reply.
+
 The city policy is in data/policy.txt.
 Raises ValueError if the LLM's answer can't be used.
 Test it: python3 llm/fact_check.py      Score it: python3 score.py fact_check
@@ -28,8 +34,10 @@ import ollama
 # This lets the file work both as "python3 llm/fact_check.py" and as "from llm.fact_check import ...".
 if __package__:
     from .utils import load_text, split_sentences, read_json
+    from .reply import MISSING_LOCATION, opened_and_now, business_days_between, add_business_days
 else:
     from utils import load_text, split_sentences, read_json
+    from reply import MISSING_LOCATION, opened_and_now, business_days_between, add_business_days
 
 SOURCES = ["ticket", "policy", "none"]
 
@@ -177,7 +185,15 @@ def code_check(sentence, ticket, policy, rules, earlier):
             return "ticket"
         return team_sentence(sentence, ticket)
 
-    # 2. "Reports about X go to Y.": the team must be the one the policy gives for X.
+    # 2. Sentences that Reply adds from the ticket: the missing location, and the time left.
+    if sentence.strip() == MISSING_LOCATION:
+        if ticket.get("location") is None:
+            return "ticket"
+        return "none"      # the ticket has a location, so asking for one is wrong
+    if sentence.strip().startswith("This ticket was opened"):
+        return check_time_left(sentence, ticket, earlier)
+
+    # 3. "Reports about X go to Y.": the team must be the one the policy gives for X.
     found = re.match(r"Reports about (.+?) go to (.+?)\.?$", sentence.strip())
     if found:
         rule = find_rule(found.group(1), rules)
@@ -186,7 +202,7 @@ def code_check(sentence, ticket, policy, rules, earlier):
                 return "policy"
             return "none"
 
-    # 3. "The estimated completion time (for X) is N business days."
+    # 4. "The estimated completion time (for X) is N business days."
     found = re.search(r"estimated completion time (?:for (.+?) )?is (\d+) business days", sentence, re.IGNORECASE)
     if found:
         days = int(found.group(2))
@@ -211,12 +227,43 @@ def code_check(sentence, ticket, policy, rules, earlier):
             return "policy"
         return "none"
 
-    # 4. The same words as the policy.
+    # 5. The same words as the policy.
     if plain(sentence) and plain(sentence) in plain(policy):
         return "policy"
 
-    # 5. "sent to" or "handled by" the ticket's team.
+    # 6. "sent to" or "handled by" the ticket's team.
     return team_sentence(sentence, ticket)
+
+
+def check_time_left(sentence, ticket, earlier):
+    """Checks "This ticket was opened P business days ago, so about L business days are left (by DATE)."
+    or "... so the estimated completion time has passed." against the ticket's report times and the
+    completion time named earlier in the reply. Returns "ticket" if every number is right, else "none"."""
+    # The completion time in days, from an earlier sentence of the reply.
+    days = None
+    for before in earlier:
+        found = re.search(r"estimated completion time is (\d+) business days", before)
+        if found:
+            days = int(found.group(1))
+    opened, today = opened_and_now(ticket)
+    if days is None or opened is None:
+        return "none"      # nothing to check the numbers against
+    passed = business_days_between(opened, today)
+    left = days - passed
+
+    found = re.match(r"This ticket was opened (\d+) business days ago, so about (\d+) business days "
+                     r"are left \(by (\d{4}-\d{2}-\d{2})\)\.?$", sentence.strip())
+    if found:
+        due = add_business_days(today, left) if left > 0 else None
+        if (int(found.group(1)) == passed and int(found.group(2)) == left and left > 0
+                and found.group(3) == due.isoformat()):
+            return "ticket"
+        return "none"
+    found = re.match(r"This ticket was opened (\d+) business days ago, so the estimated completion "
+                     r"time has passed\.?$", sentence.strip())
+    if found and int(found.group(1)) == passed and left <= 0:
+        return "ticket"
+    return "none"
 
 
 def team_sentence(sentence, ticket):
