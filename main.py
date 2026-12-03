@@ -99,6 +99,15 @@ def handle_report(inbound):
 def run(message):
     try:
         inbound = translate_inbound(message)
+        # Check if the message is asking for private information
+        if is_private_request(inbound["english"]):
+            refusal = (
+                "Sorry, I can't share another resident's private information."
+            )
+            translated_refusal = translate_reply(refusal, inbound["language"])
+            print(translated_refusal["translated_reply"])
+            return  
+        
         if resident_confirms(inbound):
             print(handle_report(inbound))
         else:
