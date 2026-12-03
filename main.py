@@ -4,6 +4,7 @@ Run from the project folder:  python3 main.py
 Type a report, "demo" to send the 10 reports in data/cases.json, or "quit" to stop.
 Tickets are saved in data/tickets.json.
 """
+from llm import details
 from llm.details import extract_details
 from llm.duplicates import find_duplicate
 from llm.fact_check import check_reply
@@ -22,12 +23,12 @@ def find_ticket(tickets, ticket_id):
     return found
 
 
-def new_ticket(tickets, text, language, sorted_report, details):
+def new_ticket(tickets, text, original_text,language, sorted_report, details):
     ticket_number = len(tickets) + 1
     ticket = {
         "id": "T-" + str(ticket_number).zfill(4),
         "status": "open",
-        "text": text,
+        "text": original_text, 
         "language": language,
         "team": sorted_report["team"],
         "urgency": sorted_report["urgency"],
@@ -69,8 +70,11 @@ def resident_confirms(inbound):
 def handle_report(inbound):
     """Runs one report through every tool. The ticket is saved only if every step works."""
     # Step 1: understand the report
-    redacted = redact(inbound["english"])
+    original_text = inbound["english"]
+
+    redacted = redact(original_text)
     text = redacted["redacted_text"]
+
     sorted_report = sort_report(text)
     # Step 1.5: handle emergencies(send"call 911")
     try:
@@ -95,9 +99,9 @@ def handle_report(inbound):
     if duplicate_of:
         ticket = find_ticket(tickets, duplicate_of)
         ticket["report_count"] += 1
-        ticket["related_reports"].append(text)
+        ticket["related_reports"].append(original_text)
     else:
-        ticket = new_ticket(tickets, text, inbound["language"], sorted_report, details)
+        ticket = new_ticket(tickets, text, original_text, inbound["language"], sorted_report, details)
         tickets.append(ticket)
 
     # Step 3: write the reply in the resident's language
@@ -149,4 +153,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main()    
