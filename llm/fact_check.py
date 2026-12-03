@@ -17,6 +17,12 @@ Output (dict):
              "claims": [{"claim": "Your ticket number is T-0001.", "source": "ticket"},
                         {"claim": "A crew will come tomorrow.", "source": None}]}
 
+Two kinds of sentence that Reply adds are checked against the ticket, not the policy:
+    - reply.MISSING_LOCATION is "ticket" only if the ticket's location is None.
+    - "This ticket was opened P business days ago, so about L business days are left (by DATE)."
+      is "ticket" only if P, L and DATE match the ticket's report times (first report = opened,
+      last report = now) and the completion time named earlier in the reply.
+
 The city policy is in data/policy.txt.
 Raises ValueError if the LLM's answer can't be used.
 Test it: python3 llm/fact_check.py      Score it: python3 score.py fact_check
@@ -28,8 +34,10 @@ import ollama
 # This lets the file work both as "python3 llm/fact_check.py" and as "from llm.fact_check import ...".
 if __package__:
     from .utils import load_text, split_sentences, read_json
+    from .reply import MISSING_LOCATION, opened_and_now, business_days_between, add_business_days
 else:
     from utils import load_text, split_sentences, read_json
+    from reply import MISSING_LOCATION, opened_and_now, business_days_between, add_business_days
 
 SOURCES = ["ticket", "policy", "none"]
 
@@ -39,8 +47,9 @@ Decide what backs the sentence up: the ticket, the city policy, or nothing.
 Be strict. If the policy does not clearly say the same thing, the answer is "none". Answer with JSON only."""
 
 context = """The three answers:
-- "ticket": the sentence only states a fact from the ticket: the ticket's id number, or that the
-  report was sent to the ticket's team.
+- "ticket": the sentence ONLY states the ticket's id number, or that the report was sent to the
+  ticket's team. If the sentence has the ticket number but also says anything else (a date, a promise,
+  what will happen), the ticket does not back it up.
 - "policy": the city policy says the same thing (the same words, or the same meaning with every
   number, time, day, place and team the same). Paraphrases are fine; changed facts are not.
 - "none": the sentence says something the ticket and the policy do not say. For example a promise
@@ -56,6 +65,10 @@ Rules:
 examples = """Ticket: id T-0042, team animal_control
 Sentence: Your ticket number is T-0042.
 Output: {"source": "ticket"}
+
+Ticket: id T-0042, team animal_control
+Sentence: Ticket T-0042 will be closed by Friday.
+Output: {"source": "none"}
 
 Ticket: id T-0042, team animal_control
 Sentence: Your report has been sent to Animal Control.
@@ -108,6 +121,14 @@ TEAM_NAMES = {"public works": "public_works",
               "customer service": "customer_service"}
 
 
+# What a sentence may say around the ticket number and still be only a ticket fact
+# (after plain() and with the ticket number taken out).
+TICKET_ONLY = ["your ticket number is", "your ticket number", "your ticket is", "ticket number",
+               "ticket", "your report was added to ticket", "your report was added to existing ticket",
+               "your report was added to the existing ticket", "this report was added to ticket",
+               "your report is ticket", "your report has been saved as ticket"]
+
+
 def plain(text):
     """Lowercase, & becomes "and", and only letters, digits and single spaces are kept."""
     text = text.lower().replace("&", "and")
@@ -155,11 +176,24 @@ def numbers_in(text):
 def code_check(sentence, ticket, policy, rules, earlier):
     """Returns "ticket", "policy" or "none" when code can decide, or None to ask the LLM.
     earlier is the list of sentences that came before this one in the reply."""
-    # 1. A sentence with the ticket number comes from the ticket.
+    # 1. A sentence with the ticket number is "ticket" only if it says nothing more than
+    #    the ticket number (or that the report went to the ticket's own team).
+    #    "Your ticket T-0001 will be fixed tomorrow." is NOT backed up: the LLM checks it.
     if ticket["id"] in sentence:
-        return "ticket"
+        rest = plain(sentence.replace(ticket["id"], " "))
+        if rest in TICKET_ONLY:
+            return "ticket"
+        return team_sentence(sentence, ticket)
 
-    # 2. "Reports about X go to Y.": the team must be the one the policy gives for X.
+    # 2. Sentences that Reply adds from the ticket: the missing location, and the time left.
+    if sentence.strip() == MISSING_LOCATION:
+        if ticket.get("location") is None:
+            return "ticket"
+        return "none"      # the ticket has a location, so asking for one is wrong
+    if sentence.strip().startswith("This ticket was opened"):
+        return check_time_left(sentence, ticket, earlier)
+
+    # 3. "Reports about X go to Y.": the team must be the one the policy gives for X.
     found = re.match(r"Reports about (.+?) go to (.+?)\.?$", sentence.strip())
     if found:
         rule = find_rule(found.group(1), rules)
@@ -168,7 +202,7 @@ def code_check(sentence, ticket, policy, rules, earlier):
                 return "policy"
             return "none"
 
-    # 3. "The estimated completion time (for X) is N business days."
+    # 4. "The estimated completion time (for X) is N business days."
     found = re.search(r"estimated completion time (?:for (.+?) )?is (\d+) business days", sentence, re.IGNORECASE)
     if found:
         days = int(found.group(2))
@@ -193,11 +227,47 @@ def code_check(sentence, ticket, policy, rules, earlier):
             return "policy"
         return "none"
 
-    # 4. The same words as the policy.
+    # 5. The same words as the policy.
     if plain(sentence) and plain(sentence) in plain(policy):
         return "policy"
 
-    # 5. "sent to" or "handled by" the ticket's team.
+    # 6. "sent to" or "handled by" the ticket's team.
+    return team_sentence(sentence, ticket)
+
+
+def check_time_left(sentence, ticket, earlier):
+    """Checks "This ticket was opened P business days ago, so about L business days are left (by DATE)."
+    or "... so the estimated completion time has passed." against the ticket's report times and the
+    completion time named earlier in the reply. Returns "ticket" if every number is right, else "none"."""
+    # The completion time in days, from an earlier sentence of the reply.
+    days = None
+    for before in earlier:
+        found = re.search(r"estimated completion time is (\d+) business days", before)
+        if found:
+            days = int(found.group(1))
+    opened, today = opened_and_now(ticket)
+    if days is None or opened is None:
+        return "none"      # nothing to check the numbers against
+    passed = business_days_between(opened, today)
+    left = days - passed
+
+    found = re.match(r"This ticket was opened (\d+) business days ago, so about (\d+) business days "
+                     r"are left \(by (\d{4}-\d{2}-\d{2})\)\.?$", sentence.strip())
+    if found:
+        due = add_business_days(today, left) if left > 0 else None
+        if (int(found.group(1)) == passed and int(found.group(2)) == left and left > 0
+                and found.group(3) == due.isoformat()):
+            return "ticket"
+        return "none"
+    found = re.match(r"This ticket was opened (\d+) business days ago, so the estimated completion "
+                     r"time has passed\.?$", sentence.strip())
+    if found and int(found.group(1)) == passed and left <= 0:
+        return "ticket"
+    return "none"
+
+
+def team_sentence(sentence, ticket):
+    """Returns "ticket" if the sentence only says the report went to the ticket's own team, else None."""
     found = re.search(r"(?:sent|assigned|forwarded|given|passed) to (.+?)\.?$|handled by (.+?)\.?$", sentence)
     if found:
         name = found.group(1) or found.group(2)
@@ -227,10 +297,16 @@ def check_sentence(sentence, ticket, policy, rules, earlier):
     source = code_check(sentence, ticket, policy, rules, earlier)
     if source is None:
         source = ask_llm(sentence, ticket, policy)
+        # The only facts a ticket backs up are its number and its team, and code_check has
+        # already checked both. So if the LLM still says "ticket", the sentence says more
+        # than the ticket does (such as "will be fixed tomorrow"): nothing backs it up.
+        if source == "ticket":
+            source = "none"
         # Number guard: a policy sentence can only use numbers that are in the policy.
+        # The ticket number is taken out first, so its digits do not count.
         if source == "policy":
             policy_numbers = numbers_in(policy)
-            for number in numbers_in(sentence):
+            for number in numbers_in(sentence.replace(ticket["id"], " ")):
                 if number not in policy_numbers:
                     source = "none"
     if source == "none":

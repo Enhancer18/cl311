@@ -31,14 +31,15 @@
     "note": "Hard: 10 business days is in the policy, but noise complaints take 14."
   },
   {
-    "reply": "Your ticket number is T-0104. Reports about sidewalk problems go to Public Works. The estimated completion time is 10 business days.",
+    "reply": "Your ticket T-0104 will be fixed tomorrow. Reports about sidewalk problems go to Public Works. The estimated completion time is 10 business days.",
     "ticket_id": "T-0104",
     "team": "public_works",
     "sources": [
-      "ticket",
+      null,
       "policy",
       "policy"
-    ]
+    ],
+    "note": "Hard: the sentence has the ticket number, but 'will be fixed tomorrow' is made up."
   },
   {
     "reply": "Your ticket number is T-0105. Reports about parking problems go to Public Works. The estimated completion time for parking problems is 14 business days.",
