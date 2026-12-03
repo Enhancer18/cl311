@@ -1,13 +1,9 @@
+
 [
-{
+  {
     "text": "Someone left old furniture in the alley behind 1455 S Pike Ave. I'm Jane Doe, call me at 253-598-0345.",
-    "must_hide": [
-      "Jane Doe",
-      "253-598-0345"
-    ],
-    "must_keep": [
-      "Pike"
-    ],
+    "must_hide": ["Jane Doe", "253-598-0345"],
+    "must_keep": ["Pike"],
     "note": "Sample case changed."
   },
   {
@@ -154,5 +150,58 @@
     "text": "The curb is broken outside 955 Hawthorn Ave. I'm Noah Scott, you can reach me at 415-555-0182.",
     "must_hide": ["Noah Scott", "415-555-0182"],
     "must_keep": ["Hawthorn"]
+  },
+  {
+    "text": "A broken traffic light needs repair near 320 Main Street. Maria Garcia reported the issue and can be reached at maria.garcia@example.com.",
+    "must_hide": ["Maria Garcia", "maria.garcia@example.com"],
+    "must_keep": ["Main"]
+  },
+  {
+    "text": "There is a large pothole near 55 King Road. Robert Wilson reported the problem.",
+    "must_hide": ["Robert Wilson"],
+    "must_keep": ["King"]
+  },
+  {
+    "text": "A damaged stop sign is leaning near 810 Queen Street. Contact Taylor Brown at 253-555-0142.",
+    "must_hide": ["Taylor Brown", "253-555-0142"],
+    "must_keep": ["Queen"]
+  },
+  {
+    "text": "The streetlight on Washington Avenue is not working. Please contact Jordan Lee at jordan.lee@example.com.",
+    "must_hide": ["Jordan Lee", "jordan.lee@example.com"],
+    "must_keep": ["Washington"]
+  },
+  {
+    "text": "There is a broken water pipe near 1200 Lincoln Street. The leak is spreading across the sidewalk.",
+    "must_hide": [],
+    "must_keep": ["Lincoln"],
+    "note": "No personal information should be hidden."
+  },
+  {
+    "text": "Several potholes have formed along the road after the recent rain. The largest one is near the bus stop.",
+    "must_hide": [],
+    "must_keep": [],
+    "note": "Report contains no personal information."
+  },
+  {
+    "text": "The trash bins are overflowing near 44 Jackson Avenue. Alex Johnson submitted this report.",
+    "must_hide": ["Alex Johnson"],
+    "must_keep": ["Jackson"]
+  },
+  {
+    "text": "A fallen branch is blocking the sidewalk near 90 Franklin Road. Please send the repair crew soon.",
+    "must_hide": [],
+    "must_keep": ["Franklin"],
+    "note": "No personal information should be hidden."
+  },
+  {
+    "text": "The damaged sidewalk was reported by Morgan Davis. It is located near 18 Grant Street.",
+    "must_hide": ["Morgan Davis"],
+    "must_keep": ["Grant"]
+  },
+  {
+    "text": "A street sign is missing near 700 Adams Avenue. Casey Miller noticed it this morning.",
+    "must_hide": ["Casey Miller"],
+    "must_keep": ["Adams"]
   }
 ]

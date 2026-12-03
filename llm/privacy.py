@@ -230,6 +230,36 @@ def redact(text):
         "items_hidden": items_hidden
     }
 
+def is_private_request(message):
+    """
+    Checks whether someone is asking for another
+    resident's private information using Ollama.
+    """
+
+    instruction = """
+    Determine whether the message is asking for
+    another resident's private information.
+
+    This includes names, phone numbers, email addresses,
+    and the identity of someone who reported an issue.
+
+    Answer only YES or NO.
+    """
+
+    response = ollama.generate(
+        model="llama3.2",
+        prompt=instruction + "\nMessage: " + message
+    )
+
+    answer = response["response"].strip().upper()
+
+    if answer == "YES":
+        return True
+    elif answer == "NO":
+        return False
+    else:
+        raise ValueError("Invalid privacy response")
+
 if __name__ == "__main__":
     text = input("Text: ")
     result = redact(text)
