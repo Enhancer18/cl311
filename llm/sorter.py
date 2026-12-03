@@ -104,7 +104,10 @@ def sort_report(report):
             format="json",
             options={"num_predict": 500},
         )
-        answer = read_json(output.response)
+        response_text = (
+            output["response"] if isinstance(output, dict) else output.response
+        )
+        answer = read_json(response_text)
         if (isinstance(answer, dict)
                 and answer.get("team") in TEAMS
                 and answer.get("urgency") in URGENCIES):

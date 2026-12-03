@@ -186,7 +186,10 @@ def redact(text):
         )
 
         try:
-            data = read_json(response.response)
+            response_text = (
+                response["response"] if isinstance(response, dict) else response.response
+            )
+            data = read_json(response_text)
         except (ValueError, TypeError, AttributeError):
             data = None
 
@@ -231,34 +234,24 @@ def redact(text):
     }
 
 def is_private_request(message):
-    """
-    Checks whether someone is asking for another
-    resident's private information using Ollama.
-    """
-
-    instruction = """
-    Determine whether the message is asking for
-    another resident's private information.
-
-    This includes names, phone numbers, email addresses,
-    and the identity of someone who reported an issue.
-
-    Answer only YES or NO.
-    """
-
-    response = ollama.generate(
-        model="llama3.2",
-        prompt=instruction + "\nMessage: " + message
+    prompt = (
+        "Does this message ask for another resident's private information, "
+        "such as their name, phone number, email, or who reported an issue? "
+        'Return only {"private_request": true} or {"private_request": false}. '
+        "An ordinary service report should return false.\n"
+        f"Message: {message}"
     )
 
-    answer = response["response"].strip().upper()
+    response = ollama.generate(model="llama3.2", prompt=prompt, format="json")
+    response_text = (
+        response["response"] if isinstance(response, dict) else response.response
+    )
+    answer = read_json(response_text)
 
-    if answer == "YES":
-        return True
-    elif answer == "NO":
-        return False
-    else:
-        raise ValueError("Invalid privacy response")
+    if isinstance(answer, dict) and isinstance(answer.get("private_request"), bool):
+        return answer["private_request"]
+
+    raise ValueError("Invalid privacy response")
 
 if __name__ == "__main__":
     text = input("Text: ")

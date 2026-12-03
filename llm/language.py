@@ -217,7 +217,8 @@ def ask(task, message, target=None):
             options={"num_predict": 500}
         )
 
-        answer = read_json(output.response)
+        response_text = output["response"] if isinstance(output, dict) else output.response
+        answer = read_json(response_text)
 
         if isinstance(answer, dict):
             language = answer.get("language")

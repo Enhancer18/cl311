@@ -190,7 +190,10 @@ def ask_llm(ticket, lines):
         tries += 1
         output = ollama.generate(model="llama3.2", prompt=prompt, format="json",
                                  options={"num_predict": 500, "temperature": 0})
-        answer = read_json(output.response)
+        response_text = (
+            output["response"] if isinstance(output, dict) else output.response
+        )
+        answer = read_json(response_text)
         number = answer.get("line")
         if isinstance(number, str) and number.strip().isdigit():
             number = int(number.strip())

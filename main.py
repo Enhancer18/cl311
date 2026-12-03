@@ -84,7 +84,7 @@ def handle_report(inbound):
 
         if sorted_report.get("urgency") == "emergency":
             return "Please call 911 immediately."
-    raise    
+        raise    
     
     details = extract_details(text)
 

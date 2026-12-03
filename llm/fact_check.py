@@ -284,7 +284,10 @@ def ask_llm(sentence, ticket, policy):
         tries += 1
         output = ollama.generate(model="llama3.2", prompt=prompt, format="json",
                                  options={"num_predict": 500, "temperature": 0, "num_ctx": 4096})
-        answer = read_json(output.response)
+        response_text = (
+            output["response"] if isinstance(output, dict) else output.response
+        )
+        answer = read_json(response_text)
         source = answer.get("source")
         if isinstance(source, str):
             source = source.strip().lower()
