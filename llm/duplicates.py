@@ -26,13 +26,25 @@ if __package__:
 else:
     from utils import same_place, read_json
 
-instruction = """TODO: say who the LLM is and what it must do."""
+instruction = """Decide whether the new CityLink311 report describes
+the same unresolved issue as one of the candidate tickets."""
 
-context = """TODO: the labels, rules and facts the LLM needs."""
+context = """Match only when the issue and the specific location agree.
+Different wording or reporting dates can describe the same issue.
+A shared street name alone is insufficient. If unsure, choose 0."""
 
-examples = """TODO: a few examples of input and the exact output you want."""
+examples = """
+Candidate 1: Pothole at S 19th St and Union Ave.
+New report: A hole in the road at 19th and Union.
+Output: {"ticket": 1}
 
-output_format = """TODO: the exact JSON the LLM must return."""
+Candidate 1: Pothole at S 19th St and Union Ave.
+New report: The street light is out at 19th and Union.
+Output: {"ticket": 0}
+"""
+
+output_format = """Return only a JSON object with one integer key, "ticket".
+Use 0 for no match, or the 1-based number of the matching candidate."""
 
 
 def build_prompt(report, location, candidates):
@@ -50,17 +62,61 @@ def build_prompt(report, location, candidates):
 Output:</query>"""
     return prompt
 
+def known_issue_type(text):
+    wording = text.casefold().replace("-", " ")
+    pothole = "pothole" in wording or "hole in the road" in wording
+    streetlight = "street light" in wording or "streetlight" in wording
+
+    if pothole == streetlight:
+        return None
+    return "pothole" if pothole else "streetlight"
 
 def find_duplicate(report, team, location, tickets):
-    # TODO: write this function. The docstring at the top of this file is the contract.
-    # 1. The candidates are the open tickets of the same team at the same place (same_place from utils).
-    #    If there are none, return {"duplicate_of": None}.
-    # 2. build_prompt(report, location, candidates), call
-    #    ollama.generate(model="llama3.2", prompt=prompt, format="json", options={"num_predict": 500}),
-    #    and read the answer with read_json. Ask for one key, ticket: 0 if no candidate is the same
-    #    problem, 1 for the first candidate, and so on. Ask again (up to 3 tries), then raise ValueError.
-    # 3. Return {"duplicate_of": the id of that candidate, or None}.
-    raise NotImplementedError("find_duplicate is not written yet")
+    candidates = [
+        ticket
+        for ticket in tickets
+        if ticket.get("status") == "open"
+        and ticket.get("team") == team
+        and same_place(location, ticket.get("location"))
+    ]
+    
+    report_type = known_issue_type(report)
+    if report_type is not None:
+        candidates = [
+            ticket
+            for ticket in candidates
+            if known_issue_type(ticket["text"]) in (None, report_type)
+        ]
+        
+    if not candidates:
+        return {"duplicate_of": None}
+
+    prompt = build_prompt(report, location, candidates)
+    for _ in range(3):
+        response = ollama.generate(
+            model="llama3.2",
+            prompt=prompt,
+            format="json",
+            options={"num_predict": 500},
+        )
+        try:
+            response_text = (
+                response["response"] if isinstance(response, dict) else response.response)
+            answer = read_json(response_text)
+        except ValueError:
+            continue
+
+        if not isinstance(answer, dict) or set(answer) != {"ticket"}:
+            continue
+
+        number = answer["ticket"]
+        if type(number) is not int or not 0 <= number <= len(candidates):
+            continue
+        if number == 0:
+            return {"duplicate_of": None}
+        return {"duplicate_of": candidates[number - 1]["id"]}
+
+    raise ValueError("Duplicate detection did not return a valid candidate after 3 tries")
 
 
 if __name__ == "__main__":
