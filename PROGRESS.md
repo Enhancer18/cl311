@@ -7,7 +7,8 @@ Last updated: Dec 3, 2026 · Phase 2 due **Fri Dec 4, 11:00 pm**
    `python -c "import ollama; ollama.pull('llama3.2'); print('done')"`
 2. `python -m pip install -r requirements.txt`
 3. Score one tool: `python score.py <tool>`  (sorter, privacy, fact_check, details, language)
-4. Full assistant: `python main.py` (Phase 2: will read a JSON file of messages)
+4. Full assistant on a test file: reset `data/tickets.json` to `[]`, then `python main.py data/test_messages.json`
+   (or `python main.py` to type messages yourself)
 
 On Windows, if `python` opens the Microsoft Store, use `py` instead.
 
@@ -19,11 +20,11 @@ Language (translate_inbound) → Privacy (redact; is_private_request) → Sorter
 ## Who does what
 | Part | File | Owner | Status |
 |---|---|---|---|
-| Sorter + main.py features: read the JSON file, README ticket format, route for unusual messages | llm/sorter.py, main.py | Nora | Sorter pushed; main.py features in progress |
+| Sorter + main.py features: read the JSON file, README ticket format, route for unusual messages | llm/sorter.py, main.py | Nora | Sorter pushed; emergency "call 911" step added; JSON file, ticket format and unusual route finished in integration |
 | Privacy + private-data requests | llm/privacy.py | Jules | Phase 1 pushed; `is_private_request` added to main.py |
 | Reply + Fact Checking | llm/reply.py, llm/fact_check.py | Arpana | Done and pushed (fact check 39/40) |
-| **Integration coordinator, editor of main.py** | main.py | Arpana | Wires the tools together after Nora's push, runs the full test |
-| Details + Duplicates | llm/details.py, llm/duplicates.py | Marte | Details pushed; duplicates to do |
+| **Integration coordinator, editor of main.py** | main.py | Arpana | Integrated main.py pushed; full run with the real model next |
+| Details + Duplicates | llm/details.py, llm/duplicates.py | Marte | Details and duplicates pushed |
 | Language + end-to-end test | llm/language.py, test file | (name) | Phase 1 pushed; test file to do |
 
 **main.py rule:** Nora writes her features first and pushes. After that, Arpana is the only editor of main.py.
@@ -73,12 +74,13 @@ If you need something changed in main.py, message Arpana. Keep your own code in 
 - Unusual messages and private-data requests skip `write_reply` and `check_reply` (fixed replies).
 
 ## Still to do for Phase 2
-- [ ] duplicates.py: `find_duplicate` (Marte)
-- [ ] main.py: read the JSON file, README ticket format, no y/n prompt (Nora)
-- [ ] main.py: route for unusual messages (Nora)
+- [x] duplicates.py: `find_duplicate` (Marte)
+- [x] main.py: read the JSON file, README ticket format, no y/n prompt
+- [x] main.py: route for unusual messages (`is_city_problem`)
 - [x] main.py: private-data requests get a polite refusal (Jules)
-- [ ] main.py: save private-data and unusual messages too (team null), and never lose a report if a tool fails (Arpana, integration)
-- [ ] Test file with 13 messages: 2 repeated problems (2 and 3 messages), 5 single, 2 unusual, 1 private-data request (role E)
+- [x] main.py: save private-data and unusual messages too (team null), and never lose a report if a tool fails
+- [x] main.py: emergencies get "For an emergency, call 911." AND a saved ticket
+- [x] Starter test file `data/test_messages.json` with 13 messages: 2 repeated problems (2 and 3 messages, English/Spanish/Chinese), 5 single, 2 unusual, 1 private-data request (role E: check it and add more)
 - [ ] Full run from `data/tickets.json` = `[]` and check against the rubric (Arpana + role E)
 - [ ] Everyone: own commits **and at least one merge** in the repo history (rubric, 1 point each)
 - [ ] Everyone: code description and peer evaluation on Canvas (separate submissions)

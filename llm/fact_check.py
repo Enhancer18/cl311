@@ -251,15 +251,15 @@ def check_time_left(sentence, ticket, earlier):
     passed = business_days_between(opened, today)
     left = days - passed
 
-    found = re.match(r"This ticket was opened (\d+) business days ago, so about (\d+) business days "
-                     r"are left \(by (\d{4}-\d{2}-\d{2})\)\.?$", sentence.strip())
+    found = re.match(r"This ticket was opened (\d+) business days? ago, so about (\d+) business days? "
+                     r"(?:is|are) left \(by (\d{4}-\d{2}-\d{2})\)\.?$", sentence.strip())
     if found:
         due = add_business_days(today, left) if left > 0 else None
         if (int(found.group(1)) == passed and int(found.group(2)) == left and left > 0
                 and found.group(3) == due.isoformat()):
             return "ticket"
         return "none"
-    found = re.match(r"This ticket was opened (\d+) business days ago, so the estimated completion "
+    found = re.match(r"This ticket was opened (\d+) business days? ago, so the estimated completion "
                      r"time has passed\.?$", sentence.strip())
     if found and int(found.group(1)) == passed and left <= 0:
         return "ticket"

@@ -17,7 +17,8 @@ Output (str): the reply in English.
              Public Works. The estimated completion time is 42 business days."
 
 The LLM only chooses which policy line fits the report. The code copies that line into the reply,
-so the reply never has words the policy does not have. The code then adds, when they apply:
+so the reply never has words the policy does not have. The chosen line is saved in
+ticket["policy_line"], and a repeated report reuses it, so every resident gets the same estimate. The code then adds, when they apply:
     - for a repeated report: how many business days ago the ticket was opened and how many are left,
       for example "This ticket was opened 3 business days ago, so about 2 business days are left (by 2026-12-08)."
     - for a report with no location: MISSING_LOCATION, so the resident knows what the crew still needs.
@@ -150,9 +151,14 @@ def remaining_sentence(ticket, days):
     left = days - passed
     if left > 0:
         due = add_business_days(today, left)
-        return (f"This ticket was opened {passed} business days ago, so about {left} business days "
-                f"are left (by {due.isoformat()}).")
-    return f"This ticket was opened {passed} business days ago, so the estimated completion time has passed."
+        return (f"This ticket was opened {days_text(passed)} ago, so about {days_text(left)} "
+                f"{'is' if left == 1 else 'are'} left (by {due.isoformat()}).")
+    return f"This ticket was opened {days_text(passed)} ago, so the estimated completion time has passed."
+
+
+def days_text(count):
+    """1 -> "1 business day", 3 -> "3 business days"."""
+    return f"{count} business day" if count == 1 else f"{count} business days"
 
 
 # ---------------------------------------------------------------------------
@@ -221,10 +227,15 @@ def write_reply(ticket, already_reported=False, unsupported=None):
         return fixed_reply(ticket)
 
     # 2. The LLM picks the line. If there is only one, no LLM call is needed.
-    if len(lines) == 1:
+    #    A repeated report keeps the line chosen for the ticket's first report, so the
+    #    estimate stays the same for every resident who reports this problem.
+    if already_reported and ticket.get("policy_line") in lines:
+        line = ticket["policy_line"]
+    elif len(lines) == 1:
         line = lines[0]
     else:
         line = ask_llm(ticket, lines)
+    ticket["policy_line"] = line
     parts = [first_sentence(ticket, already_reported), line]
 
     # 3. A repeated report: say how long ago the ticket was opened and how much time is left.
