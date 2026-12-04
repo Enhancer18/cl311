@@ -1,33 +1,77 @@
 # CL311 team progress
 
-Last updated: Dec 3, 2026 · Phase 2 due **Fri Dec 4, 11:00 pm**
+Last updated: Dec 3, 2026 (evening) · Phase 2 due **Fri Dec 4, 11:00 pm**
 
 ## How to run
 1. Open the Ollama app (model: llama3.2). If the model is missing:
    `python -c "import ollama; ollama.pull('llama3.2'); print('done')"`
 2. `python -m pip install -r requirements.txt`
 3. Score one tool: `python score.py <tool>`  (sorter, privacy, fact_check, details, language)
-4. Full assistant: `python main.py` (Phase 2: will read a JSON file of messages)
+4. Full assistant on a test file: reset `data/tickets.json` to `[]`, then `python main.py data/test_messages.json`
+   (or `python main.py` to type messages yourself)
 
 On Windows, if `python` opens the Microsoft Store, use `py` instead.
 
 ## Pipeline (order main.py calls the tools)
-Language (translate_inbound) → Privacy (redact; is_private_request) → Sorter (sort_report)
-→ Details (extract_details) → Duplicates (find_duplicate) → Reply (write_reply) ⇄ Fact Checking (check_reply)
-→ Language (translate_reply) → save data/tickets.json
+
+```mermaid
+flowchart TD
+    IN["Message from JSON file<br/>time, sender, phone location, message"] --> LANG1["Language<br/>translate_inbound"]
+    LANG1 --> PRIV["Privacy<br/>redact"]
+    PRIV --> ROUTE{"Route<br/>is_private_request<br/>is_city_problem"}
+
+    ROUTE -- "private request" --> FIXP["Polite refusal<br/>(fixed reply)"]
+    ROUTE -- "unusual" --> FIXU["Polite 311 reply<br/>(policy sentences only)"]
+    ROUTE -- "report" --> SORT["Sorter<br/>sort_report: team, urgency"]
+
+    SORT --> DET["Details<br/>extract_details<br/>backup: street names in text"]
+    DET --> DUP{"Duplicates<br/>find_duplicate<br/>backup: nearby phone GPS"}
+    DUP -- "same problem" --> ADD["Add report to open ticket<br/>report_count + 1"]
+    DUP -- "new problem" --> NEW["New ticket"]
+    ADD --> REPLY["Reply<br/>write_reply"]
+    NEW --> REPLY
+    REPLY --> FACT{"Fact Checking<br/>check_reply"}
+    FACT -- "unsupported sentence" --> REPLY
+    FACT -- "supported" --> EMG["Emergency?<br/>add 'For an emergency, call 911.'"]
+
+    FIXP --> NULL["Ticket with team null"]
+    FIXU --> NULL
+    EMG --> LANG2["Language<br/>translate_reply"]
+    NULL --> LANG2
+    LANG2 --> CHECK["Check: no phone or email in reply"]
+    CHECK --> SAVE[("data/tickets.json<br/>report + exact reply saved")]
+
+    classDef tool fill:#EEEDFE,stroke:#534AB7,color:#26215C
+    classDef team fill:#E1F5EE,stroke:#0F6E56,color:#04342C
+    classDef fixed fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+    class LANG1,PRIV,SORT,DET,FACT,LANG2 tool
+    class DUP,REPLY,ROUTE team
+    class FIXP,FIXU,NULL,CHECK,EMG fixed
+```
+Purple = Phase 1 role tools · Green = Phase 2 team parts · Grey = fixed steps in main.py.
+If a tool fails, main.py uses a safe default for that step, so every message is still saved.
+
+**In words:**
+Language (translate_inbound) → Privacy (redact) → Route: is_private_request / is_city_problem
+→ **report:** Sorter (sort_report) → Details (extract_details; backup: street names in the text)
+  → Duplicates (find_duplicate; backup: open tickets sent from nearby phones) → Reply (write_reply) ⇄ Fact Checking (check_reply)
+  → "For an emergency, call 911." first if urgency is emergency
+→ **unusual / private request:** fixed polite reply, ticket with team null
+→ Language (translate_reply) → check the reply has no phone/email → save the report and the exact reply in data/tickets.json
 
 ## Who does what
 | Part | File | Owner | Status |
 |---|---|---|---|
-| Sorter + main.py features: read the JSON file, README ticket format, route for unusual messages | llm/sorter.py, main.py | Nora | Sorter pushed; main.py features in progress |
-| Privacy + private-data requests | llm/privacy.py | Jules | Phase 1 pushed; `is_private_request` added to main.py |
-| Reply + Fact Checking | llm/reply.py, llm/fact_check.py | Arpana | Done and pushed (fact check 39/40) |
-| **Integration coordinator, editor of main.py** | main.py | Arpana | Wires the tools together after Nora's push, runs the full test |
-| Details + Duplicates | llm/details.py, llm/duplicates.py | Marte | Details pushed; duplicates to do |
-| Language + end-to-end test | llm/language.py, test file | (name) | Phase 1 pushed; test file to do |
+| Sorter + main.py features: read the JSON file, README ticket format, route for unusual messages | llm/sorter.py, main.py | Nora | Done: Sorter, emergency "call 911" step; JSON input, ticket format and unusual route finished in integration. To fix: tree problems → Planning & Development |
+| Privacy + private-data requests | llm/privacy.py | Jules | Done: `redact` and `is_private_request`; private-data requests get a polite refusal and are saved |
+| Reply + Fact Checking | llm/reply.py, llm/fact_check.py | Arpana | Done: policy-line reply, days left for repeats, asks for missing location, same estimate for repeats; fact check 39/40 |
+| **Integration coordinator, editor of main.py** | main.py | Arpana | Integrated main.py pushed; real-model test run passed (Dec 3) |
+| Details + Duplicates | llm/details.py, llm/duplicates.py | Marte | Done: Details and Duplicates (repeats join one ticket in the test run) |
+| Language + end-to-end test | llm/language.py, data/test_messages.json | SHUTONG | Done: translation both ways (Spanish, Chinese tested). To fix: keep team names exact; check and extend the test file |
 
-**main.py rule:** Nora writes her features first and pushes. After that, Arpana is the only editor of main.py.
+**main.py rule:** the integrated main.py is on `main`. Arpana is the only editor of main.py now.
 If you need something changed in main.py, message Arpana. Keep your own code in your own `llm/` file.
+Always `git pull` before you start, and test from an empty `data/tickets.json` before you push.
 
 ## Agreed formats (code against these)
 
@@ -65,21 +109,30 @@ If you need something changed in main.py, message Arpana. Keep your own code in 
 | `fixed_reply(ticket)` | dict | str (no LLM call) |
 | `translate_reply(reply, language)` | str, str | `{"translated_reply"}` |
 
-## What reply.py and fact_check.py need from main.py
-- Add the new report (at least its `"time"`) to `ticket["reports"]` **before** calling `write_reply` and `check_reply`.
-  They use the first report's time as "opened" and the last report's time as "now" to work out the days left.
-  After the reply is written, put it in that same report's `"reply"` field.
-- Use None (not "") for a missing location: then the reply asks for the street name.
+## How main.py uses reply.py and fact_check.py (done in integration)
+- The new report (with its `"time"`) is added to `ticket["reports"]` **before** `write_reply` and `check_reply`:
+  they use the first report's time as "opened" and the last report's time as "now" to work out the days left.
+  After the reply is translated, it is saved in that same report's `"reply"` field.
+- A missing location is None (not ""), so the reply asks for the street name.
 - Unusual messages and private-data requests skip `write_reply` and `check_reply` (fixed replies).
 
 ## Still to do for Phase 2
-- [ ] duplicates.py: `find_duplicate` (Marte)
-- [ ] main.py: read the JSON file, README ticket format, no y/n prompt (Nora)
-- [ ] main.py: route for unusual messages (Nora)
+- [x] duplicates.py: `find_duplicate` (Marte)
+- [x] main.py: read the JSON file, README ticket format, no y/n prompt
+- [x] main.py: route for unusual messages (`is_city_problem`)
 - [x] main.py: private-data requests get a polite refusal (Jules)
-- [ ] main.py: save private-data and unusual messages too (team null), and never lose a report if a tool fails (Arpana, integration)
-- [ ] Test file with 13 messages: 2 repeated problems (2 and 3 messages), 5 single, 2 unusual, 1 private-data request (role E)
-- [ ] Full run from `data/tickets.json` = `[]` and check against the rubric (Arpana + role E)
+- [x] main.py: save private-data and unusual messages too (team null), and never lose a report if a tool fails
+- [x] main.py: emergencies get "For an emergency, call 911." AND a saved ticket
+- [x] main.py: location backups for repeats: street names in the text, then phone GPS (nearby open tickets)
+- [x] reply.py: a repeated report keeps the ticket's first policy line, so the estimate stays the same
+- [x] Starter test file `data/test_messages.json` with 13 messages: 2 repeated problems (2 and 3 messages, English/Spanish/Chinese), 5 single, 2 unusual, 1 private-data request (role E: check it and add more)
+- [x] Full run from `data/tickets.json` = `[]` with the real model (Dec 3): pothole in English/Spanish/Chinese
+      on one ticket with 3 reports, street light on one ticket with 2; singles, unusual and private-data
+      messages all handled; 10 tickets for 13 messages
+- [ ] Sorter: "tree branch blocking the sidewalk" goes to Public Works; tree problems should be Planning & Development (Nora)
+- [ ] Language: keep team names exact in translations ("Obras Públicas", "公共工程部") (SHUTONG)
+- [ ] SHUTONG: one merge commit for the rubric
+- [ ] Friday: final run from `[]`, reset `data/tickets.json` to `[]`, push, submit https://github.com/Enhancer18/cl311 on Canvas
 - [ ] Everyone: own commits **and at least one merge** in the repo history (rubric, 1 point each)
 - [ ] Everyone: code description and peer evaluation on Canvas (separate submissions)
 
