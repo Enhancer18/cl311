@@ -33,8 +33,8 @@ context = """Teams (use these exact names):
 - public_works: roads, potholes, traffic signs including missing or damaged stop signs, traffic signals, cracks and damage in sidewalks, street lights, flooding or damage from storm drains and sewer pipes, water leaks and runoff in the street.
 - environmental_services: garbage and recycling pickup, illegal dumping of garbage, couches or appliances left on public property, litter, debris, leaves and dirt in the street, catch basins clogged with leaves, special street sweeping requests, graffiti cleanup, air or water pollution.
 - planning_development: building permits, construction without permits, zoning, land use, building inspections and inspection requests, code violations on properties, plants, grass, or tree branches growing over or into a sidewalk or street, even when the sidewalk or street is mentioned.
-- animal_control: stray or injured animals, animal bites, animal noise or nuisance, dead animals on the road.
-- police: crime, theft, stolen property, break-ins, vandalism, arson or fires set on purpose, threats against a person, suspicious people or vehicles, abandoned cars, parking enforcement, noise complaints about people, traffic accidents.
+- animal_control: stray or injured animals, animal bites, aggressive animal behavior, animals chasing or threatening people, animal noise or nuisance, dead animals on the road.
+- police: crime, theft, stolen property, break-ins, vandalism, arson or fires set on purpose to any object or property, including trash, garbage bins, and dumpsters, threats made by humans against other people, suspicious people or vehicles, abandoned cars, parking enforcement, noise complaints about people, traffic accidents.
 - customer_service: questions, general requests, online account or submission problems, billing, anything that does not clearly fit another team. A follow-up on an earlier report goes to the team that handles that problem.
 Urgency (use these exact words):
 - emergency: a danger to life or property right now, such as a fire, gas smell, downed power line, serious injury, or a crash blocking traffic.
