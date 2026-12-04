@@ -45,10 +45,20 @@ Translate city replies into the resident's language when requested.
 Do not add, remove, or invent information."""
 
 context = """
+
 Use English language names, such as English, Spanish, Chinese,
 French, Korean, Vietnamese, Japanese, and Russian.
 
 Translate the message accurately into the requested language.
+
+
+PLACEHOLDER RULES:
+Tokens such as ZZ0ZZ, ZZ1ZZ, and ZZ2ZZ
+are protected values.
+
+Keep every placeholder exactly as written.
+Do not translate, remove, repeat, or modify them.
+Translate the surrounding words naturally.
 
 CRITICAL RULES:
 Never translate or rewrite street names, addresses, ticket numbers,
@@ -60,11 +70,79 @@ exactly as written, with the same spelling, spacing, and punctuation.
 Preserve all numbers, negations, time references, and important details.
 Do not add information that is not in the original message.
 Return only valid JSON.
+
+
+TEAM NAME RULES:
+
+CITY SERVICE TERMINOLOGY:
+Translate potholes as "baches" in Spanish
+and "道路坑洞" in Chinese.
+
+Translate street repair as "reparación de calles"
+in Spanish and "道路维修" in Chinese.
+
+Always translate Public Works as "公共工程部"
+when the target language is Chinese.
+Never use alternative names for this department.
+
+Translate city department names consistently.
+Use the exact translations below:
+
+English: Public Works
+Spanish: Obras Públicas
+Chinese: 公共工程部
+
+English: Environmental Services
+Spanish: Servicios Ambientales
+Chinese: 环境服务部
+
+English: Planning & Development
+Spanish: Planificación y Desarrollo
+Chinese: 规划与发展部
+
+English: Animal Control
+Spanish: Control de Animales
+Chinese: 动物管理部门
+
+English: Police
+Spanish: Policía
+Chinese: 警察部门
+
+English: Customer Service
+Spanish: Atención al Cliente
+Chinese: 客户服务部
+
+Never replace one department with another.
+
+REPLY ACCURACY:
+Keep all ticket numbers exactly as written.
+Preserve all dates, numbers, and estimated completion times.
+Do not change business days into calendar days or hours.
+Do not change an existing ticket into a new ticket.
+Do not add or remove any facts from the original reply.
+
+
+Do not add information that is not in the original message.
+Return only valid JSON.
+
 For Chinese, Japanese, Korean, and Vietnamese messages,
 translate the meaning accurately and use the correct target language.
 Never generate random characters or mix unrelated languages.
 Keep complete addresses unchanged, even when they appear inside
 non-English sentences.
+
+NUMBER AND DATE FORMAT:
+Keep all numbers as Arabic digits (0-9).
+Never translate digits into written number words.
+
+Keep all dates in YYYY-MM-DD format.
+Never translate, rearrange, or rewrite dates.
+
+For Chinese, write "3 个工作日", not "三个工作日".
+For Spanish, write "3 días hábiles", not "tres días hábiles".
+
+Keep "2026-12-08" exactly as "2026-12-08"
+in every language.
 
 HOW TO FIND THE LANGUAGE:
 Decide the language from the ordinary words of the sentence
@@ -117,6 +195,26 @@ Task: Translate to Chinese.
 Message: Your ticket number is T-0001.
 Output: {"language": "Chinese", "text": "您的工单号码是 T-0001。"}
 
+Task: Translate to Chinese.
+Message: Your report was added to existing ticket T-0002. Reports about potholes and street repair go to Public Works. The estimated completion time is 5 business days. This ticket was opened 3 business days ago, so about 2 business days are left (by 2026-12-08).
+Output: {"language": "Chinese", "text": "您的报告已添加到现有工单 T-0002。道路坑洞和道路维修问题由公共工程部负责。预计完成时间为 5 个工作日。此工单已于 3 个工作日前创建，预计还需要约 2 个工作日（截至 2026-12-08）。"}
+
+Task: Translate to Spanish.
+Message: Your ticket number is T-0003. Public Works will handle your report. The estimated completion time is 5 business days.
+Output: {"language": "Spanish", "text": "Su número de ticket es T-0003. Obras Públicas se encargará de su reporte. El tiempo estimado de resolución es de 5 días hábiles."}
+
+Task: Translate to Chinese.
+Message: Your ticket number is T-0003. Public Works will handle your report. The estimated completion time is 5 business days.
+Output: {"language": "Chinese", "text": "您的工单编号是 T-0003。公共工程部将处理您的报告。预计完成时间为 5 个工作日。"}
+
+Task: Translate to Chinese.
+Message: Your report was added to existing ticket T-0003. The estimated remaining time is 2 business days.
+Output: {"language": "Chinese", "text": "您的报告已添加到现有工单 T-0003。预计剩余处理时间为 2 个工作日。"}
+
+Task: Translate to Spanish.
+Message: Your report was added to existing ticket T-0003. The estimated remaining time is 2 business days.
+Output: {"language": "Spanish", "text": "Su reporte se ha añadido al ticket existente T-0003. El tiempo restante estimado es de 2 días hábiles."}
+
 Task: Translate to Korean.
 Message: We received your report. Ticket T-0042 is open.
 Output: {"language": "Korean", "text": "신고를 받았습니다. 티켓 번호 T-0042로 접수되었습니다."}
@@ -136,6 +234,14 @@ Output: {"language": "Japanese", "text": "The streetlight on Main St is broken."
 Task: Translate to Vietnamese.
 Message: Your ticket number is T-0043.
 Output: {"language": "Vietnamese", "text": "Số phiếu của bạn là T-0043."}
+
+Task: Translate to Chinese.
+Message: This ticket was opened 3 business days ago, so about 2 business days are left (by 2026-12-08).
+Output: {"language": "Chinese", "text": "此工单已于 3 个工作日前创建，预计还需要 2 个工作日（截至 2026-12-08)。"}
+
+Task: Translate to Spanish.
+Message: This ticket was opened 1 business day ago, so about 4 business days are left (by 2026-12-08).
+Output: {"language": "Spanish", "text": "Este ticket se abrió hace 1 día hábil, por lo que quedan aproximadamente 4 días hábiles (hasta el 2026-12-08)."}
 """
 
 
@@ -184,25 +290,99 @@ SCRIPTS = {
 }
 
 
+
 def answer_problem(answer, message, target):
     """Returns why the answer can't be used, or None if it is fine."""
     language = answer.get("language")
     text = answer.get("text")
+
     if not isinstance(language, str) or not language.strip():
         return "no language"
+
     if not isinstance(text, str) or not text.strip():
         return "no text"
-    lost = [w for w in words_to_keep(message) if w.lower() not in text.lower()]
+
+    lost = [
+        w for w in words_to_keep(message)
+        if w.lower() not in text.lower()
+    ]
+
     if lost:
         return f"lost words {lost}"
+
     if target and target.lower() != "english":
-        # A translation must be different from the English message.
         if text.strip() == message.strip():
             return "text was not translated"
+
         script = SCRIPTS.get(target.lower())
         if script and not re.search(script, text):
             return f"text is not written in {target}"
+
+        # Check ticket numbers.
+        original_ids = re.findall(r"T-[0-9]+", message)
+        translated_ids = re.findall(r"T-[0-9]+", text)
+
+        if original_ids != translated_ids:
+            return "ticket numbers changed"
+            # Check numbers.
+        original_numbers = re.findall(r"[0-9]+", message)
+        translated_numbers = re.findall(r"[0-9]+", text)
+
+        if sorted(original_numbers) != sorted(translated_numbers):
+            return "numbers changed"
+
+        # Check business days.
+        if re.search(r"\bbusiness days?\b", message, re.IGNORECASE):
+            time_units = {
+                "chinese": r"工作日",
+                "spanish": r"días? (hábiles|hábil|laborables?)"
+            }
+
+            expected_unit = time_units.get(target.lower())
+
+            if expected_unit and not re.search(
+                expected_unit, text, re.IGNORECASE
+            ):
+                return "incorrect time unit"
+        # Check department names.
+        team_names = {
+            "Public Works": {
+                "spanish": "Obras Públicas",
+                "chinese": "公共工程部"
+            },
+            "Environmental Services": {
+                "spanish": "Servicios Ambientales",
+                "chinese": "环境服务部"
+            },
+            "Planning & Development": {
+                "spanish": "Planificación y Desarrollo",
+                "chinese": "规划与发展部"
+            },
+            "Animal Control": {
+                "spanish": "Control de Animales",
+                "chinese": "动物管理部门"
+            },
+            "Police": {
+                "spanish": "Policía",
+                "chinese": "警察部门"
+            },
+            "Customer Service": {
+                "spanish": "Atención al Cliente",
+                "chinese": "客户服务部"
+            }
+        }
+        
+
+        for team, translations in team_names.items():
+            expected = translations.get(target.lower())
+
+            if team.lower() in message.lower() and expected:
+                if expected.lower() not in text.lower():
+                    return f"incorrect team name: expected {expected}"
+
     return None
+
+
 
 
 
@@ -214,75 +394,69 @@ def ask(task, message, target=None):
             model="llama3.2",
             prompt=prompt,
             format="json",
-            options={"num_predict": 500}
+            options={
+                "num_predict": 500,
+                "temperature": 0}
         )
 
         response_text = output["response"] if isinstance(output, dict) else output.response
         answer = read_json(response_text)
 
         if isinstance(answer, dict):
-            language = answer.get("language")
-            text = answer.get("text")
+            problem = answer_problem(answer, message, target)
 
-            if (
-                isinstance(language, str)
-                and language.strip()
-                and isinstance(text, str)
-                and text.strip()
-            ):
-                # Check street words when translating into English.
-                if task == "Find the language and translate to English.":
-                    lost = [
-                        word for word in words_to_keep(message)
-                        if word.lower() not in text.lower()
-                    ]
-
-                    if not lost:
-                        return answer
-
-                    prompt = build_prompt(task, message) + f"""
-The previous English translation lost these words: {lost}.
-Translate again and keep these words exactly.
-Return valid JSON with "language" and "text".
-"""
-                    continue
-
+            if problem is None:
                 return answer
 
-        prompt = build_prompt(task, message) + """
-The previous response was invalid.
-Return exactly one JSON object with two non-empty
-string fields: "language" and "text".
-Do not include explanations or Markdown.
+        else:
+            problem = "invalid JSON response"
+
+        prompt = build_prompt(task, message) + f"""
+The previous translation had this problem: {problem}.
+Translate again and fix this problem.
+Keep all ticket numbers, department names, and time estimates accurate.
+Return only valid JSON with "language" and "text".
 """
 
-    raise ValueError("AI did not return a valid translation.")
+    raise ValueError(f"AI did not return a valid translation: {problem}")
 
 
+def detect_language(message):
+    # Detect Korean characters.
+    if re.search(r"[\uac00-\ud7a3]", message):
+        return "Korean"
+
+    # Detect Japanese characters.
+    if re.search(r"[\u3040-\u30ff]", message):
+        return "Japanese"
+
+    # Detect Chinese characters.
+    if re.search(r"[\u4e00-\u9fff]", message):
+        return "Chinese"
+
+    return None
 
 
 
 
 def translate_inbound(message):
-    # TODO: write this function. The docstring at the top of this file is the contract.
-    # 1. build_prompt(task, message) takes a task, such as "Find the language and translate to English."
-    #    Call ollama.generate(model="llama3.2", prompt=prompt, format="json", options={"num_predict": 500})
-    #    and read the answer with read_json. Ask for two keys, language and text. Ask again (up to 3
-    #    tries) if a key is missing or empty, then raise ValueError.
-    # 2. If the language is English, keep the message exactly as the resident wrote it.
-    #    back_translation is None.
-    # 3. Otherwise ask again with the task "Translate to <language>." and the English text.
-    #    Its text is the back_translation.
-    # 4. Return {"language": ..., "english": ..., "back_translation": ...}.
-    # Both functions call the LLM in the same way, so a helper function such as ask(task, message) saves code.
-    answer = ask(
-        "Find the language and translate to English.",
-        message
-    )
+    detected = detect_language(message)
 
-    language = answer["language"].strip()
+    if detected:
+        answer = ask(
+            f"Translate from {detected} to English.",
+            message,
+            "English"
+        )
+        language = detected
+    else:
+        answer = ask(
+            "Find the language and translate to English.",
+            message
+        )
+        language = answer["language"].strip()
 
-    if language.strip().lower() == "english":
+    if language.lower() == "english":
         return {
             "language": "English",
             "english": message,
@@ -304,22 +478,104 @@ def translate_inbound(message):
     }
 
 
+def protect_reply(reply, language):
+    team_names = {
+        "Public Works": {
+            "chinese": "公共工程部",
+            "spanish": "Obras Públicas"
+        },
+        "Environmental Services": {
+            "chinese": "环境服务部",
+            "spanish": "Servicios Ambientales"
+        },
+        "Planning & Development": {
+            "chinese": "规划与发展部",
+            "spanish": "Planificación y Desarrollo"
+        },
+        "Animal Control": {
+            "chinese": "动物管理部门",
+            "spanish": "Control de Animales"
+        },
+        "Police": {
+            "chinese": "警察部门",
+            "spanish": "Policía"
+        },
+        "Customer Service": {
+            "chinese": "客户服务部",
+            "spanish": "Atención al Cliente"
+        }
+    }
+
+    protected = {}
+    target = language.strip().lower()
+
+    def replace(match):
+        original = match.group(0)
+        key = f"ZZ{len(protected)}ZZ"
+
+        translated = team_names.get(
+            original, {}
+        ).get(target, original)
+
+        protected[key] = translated
+        return key
+
+    teams = "|".join(re.escape(team) for team in team_names)
+
+    pattern = (
+        teams
+        + r"|T-[0-9]+"
+        + r"|[0-9]{4}-[0-9]{2}-[0-9]{2}"
+        + r"|[0-9]+"
+    )
+
+    masked_reply = re.sub(pattern, replace, reply)
+
+    return masked_reply, protected
+
+def restore_reply(text, protected):
+    for key, value in protected.items():
+        if text.count(key) != 1:
+            raise ValueError(f"Missing or repeated placeholder: {key}")
+
+        text = text.replace(key, value)
+
+    return text
+
+
 def translate_reply(reply, language):
-    # TODO: write this function. The docstring at the top of this file is the contract.
-    # 1. If the language is English, the reply stays as it is.
-    # 2. Otherwise build_prompt("Translate to <language>.", reply), call the LLM and read_json in the same
-    #    way as translate_inbound.
-    # 3. Return {"translated_reply": ...}.
     if language.strip().lower() == "english":
         return {"translated_reply": reply}
 
+    if language.strip().lower() not in ("chinese", "spanish"):
+        answer = ask(
+            f"Translate to {language}.",
+            reply,
+            language
+        )
+        return {"translated_reply": answer["text"]}
+
+    masked_reply, protected = protect_reply(reply, language)
+
     answer = ask(
-        f"Translate to {language}.",
+        f"Translate to {language}. Keep all placeholders unchanged.",
+        masked_reply,
+        language
+    )
+
+    translated = restore_reply(answer["text"], protected)
+
+    problem = answer_problem(
+        {"language": language, "text": translated},
         reply,
         language
     )
 
-    return {"translated_reply": answer["text"]}
+    if problem is not None:
+        raise ValueError(problem)
+
+    return {"translated_reply": translated}
+
 
 
 if __name__ == "__main__":
