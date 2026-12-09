@@ -36,6 +36,7 @@ from llm.privacy import redact, is_private_request
 from llm.reply import fixed_reply, write_reply
 from llm.sorter import sort_report
 from llm.utils import load_data, save_data, read_json
+from llm.contact import collect_contact
 
 # Fixed replies. Their facts are copied word for word from data/policy.txt, so no LLM is needed.
 EMERGENCY_LINE = "For an emergency, call 911."
@@ -148,6 +149,7 @@ def add_report(ticket, message):
         "location": message.get("location"),
         "message": message.get("message"),
         "reply": None,
+        "contact": None
     }
     ticket["reports"].append(report)
     ticket["report_count"] = len(ticket["reports"])
@@ -203,7 +205,7 @@ def checked_reply(ticket, already_reported):
 # ---------------------------------------------------------------------------
 # One message
 
-def process_message(message):
+def process_message(message, ask_for_contact=False):
     """Runs one message (README format) through every tool, saves it, and returns the reply sent."""
     original = message.get("message") or ""
 
@@ -272,6 +274,9 @@ def process_message(message):
 
         # The new report goes in BEFORE the reply: Reply and Fact Checking read its time.
         report = add_report(ticket, message)
+        # Optional contact collection
+        if ask_for_contact and kind == "report":
+            report["contact"] = collect_contact()
         reply = safe("Reply", checked_reply, ticket, already_reported, default=None)
         if reply is None:
             reply = fixed_reply(ticket)
@@ -301,7 +306,7 @@ def run_file(path):
         messages = json.load(file)
     for number, message in enumerate(messages, start=1):
         print(f"\n> Message {number} ({message.get('time')}): {message.get('message')}")
-        print(process_message(message))
+        print(process_message(message, ask_for_contact=True))
 
 
 def typed_message(text):
