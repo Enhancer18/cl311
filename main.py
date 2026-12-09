@@ -205,29 +205,55 @@ def checked_reply(ticket, already_reported):
 # ---------------------------------------------------------------------------
 # One message
 
-def process_message(message, ask_for_contact=False):
-    """Runs one message (README format) through every tool, saves it, and returns the reply sent."""
+def analyze_report(message):
+    """Analyze one message without saving a ticket."""
     original = message.get("message") or ""
-
-    # 1. Language
-    inbound = safe("Language", translate_inbound, original,
-                   default={"language": "English", "english": original, "back_translation": None})
-    language = inbound["language"]
+    inbound = safe(
+        "Language", translate_inbound, original,
+        default={"language": "English", "english": original, "back_translation": None},
+    )
     english = inbound["english"]
-
-    # 2. Privacy: only the redacted text goes to the later tools and into ticket["text"].
     redacted = safe("Privacy", redact, english, default=None)
     text = redacted["redacted_text"] if redacted else basic_redact(english)
 
-    tickets = load_data("tickets.json")
-
-    # 3. Route
+    sorted_report = None
+    details = None
     if safe("Private request check", is_private_request, english, default=False):
         kind = "private_request"
     elif safe("Unusual message check", is_city_problem, text, default=True):
         kind = "report"
+        sorted_report = safe(
+            "Sorter", sort_report, text,
+            default={"team": "customer_service", "urgency": "normal"},
+        )
+        details = safe(
+            "Details", extract_details, text,
+            default={"location": None, "when": None, "crew_needs": None},
+        )
+        for key in ("location", "when", "crew_needs"):
+            if details.get(key) == "":
+                details[key] = None
+        if details.get("location") is None:
+            details["location"] = street_names(text)
     else:
         kind = "unusual"
+
+    return {
+        "kind": kind,
+        "language": inbound["language"],
+        "text": text,
+        "sorted_report": sorted_report,
+        "details": details,
+    }
+
+def submit_report(message, analysis, ask_for_contact=False):
+    """Create or update a ticket and return the resident's reply."""
+    kind = analysis["kind"]
+    language = analysis["language"]
+    text = analysis["text"]
+    sorted_report = analysis["sorted_report"]
+    details = analysis["details"]
+    tickets = load_data("tickets.json")
 
     if kind != "report":
         # Saved as its own ticket with team null, so staff can see it. Fixed reply, no fact check needed.
@@ -238,17 +264,6 @@ def process_message(message, ask_for_contact=False):
         reply = PRIVATE_REPLY if kind == "private_request" else UNUSUAL_REPLY
         already_reported = False
     else:
-        # 4. A city problem
-        sorted_report = safe("Sorter", sort_report, text,
-                             default={"team": "customer_service", "urgency": "normal"})
-        details = safe("Details", extract_details, text,
-                       default={"location": None, "when": None, "crew_needs": None})
-        for key in ("location", "when", "crew_needs"):
-            if details.get(key) == "":
-                details[key] = None   # Reply and Fact Checking expect None, not ""
-        if details.get("location") is None:
-            details["location"] = street_names(text)   # backup if Details found no place
-
         team = sorted_report["team"]
         duplicate = safe("Duplicates", find_duplicate, text, team,
                          details.get("location"), tickets, default={"duplicate_of": None})
@@ -299,6 +314,27 @@ def process_message(message, ask_for_contact=False):
           f"| reports: {ticket['report_count']}]")
     return sent
 
+def process_message(message, ask_for_contact=False):
+    analysis = analyze_report(message)
+    return submit_report(message, analysis, ask_for_contact=ask_for_contact)
+
+
+def list_tickets_for_sender(sender):
+    if not sender:
+        return []
+
+    return [
+        {
+            "id": ticket["id"],
+            "status": ticket.get("status"),
+            "team": ticket.get("team"),
+        }
+        for ticket in load_data("tickets.json")
+        if any(
+            report.get("sender") == sender
+            for report in ticket.get("reports", [])
+        )
+    ]
 
 def run_file(path):
     """Sends every message in a JSON file, in order."""
