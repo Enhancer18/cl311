@@ -41,7 +41,7 @@ from llm.language import translate_inbound, translate_reply
 from llm.privacy import redact, is_private_request
 from llm.reply import fixed_reply, write_reply
 from llm.sorter import sort_report
-from llm.utils import load_data, save_data, read_json
+from llm.utils import is_vague_location, load_data, save_data, read_json
 from llm.contact import collect_contact
 
 # Fixed replies. Their facts are copied word for word from data/policy.txt, so no LLM is needed.
@@ -239,7 +239,8 @@ def analyze_report(message):
         for key in ("location", "when", "crew_needs"):
             if details.get(key) == "":
                 details[key] = None
-        if details.get("location") is None:
+        if is_vague_location(details.get("location")):
+            # "outside my house" doesn't tell the crew where to go: use a street name, or ask.
             details["location"] = street_names(text)
     else:
         kind = "unusual"

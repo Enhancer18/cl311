@@ -73,7 +73,7 @@ Do these in order. Paste your results in the team chat (or tell the person who o
 ```
 python -m unittest discover -p "test_*.py"
 ```
-✅ Expected: `Ran 22 tests ... OK`. These use stand-in model answers, so they check our code (flows, saving, privacy, login), not the model.
+✅ Expected: `Ran 25 tests ... OK`. These use stand-in model answers, so they check our code (flows, saving, privacy, login), not the model.
 
 ### Level 2: test harness with the real model (~5–10 minutes per run)
 ```

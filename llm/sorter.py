@@ -32,7 +32,7 @@ instruction = """You are a classifier for CityLink311, a Tacoma 311 service line
 context = """Teams (use these exact names):
 - public_works: roads, potholes, traffic signs including missing or damaged stop signs, traffic signals, cracks and damage in sidewalks, street lights, flooding or damage from storm drains and sewer pipes, water leaks and runoff in the street.
 - environmental_services: garbage and recycling pickup, illegal dumping of garbage, couches or appliances left on public property, litter, debris, leaves and dirt in the street, catch basins clogged with leaves, special street sweeping requests, graffiti cleanup, air or water pollution.
-- planning_development: building permits, construction without permits, zoning, land use, building inspections and inspection requests, code violations on properties, plants, grass, or tree branches growing over or into a sidewalk or street, even when the sidewalk or street is mentioned.
+- planning_development: building permits, construction without permits, zoning, land use, building inspections and inspection requests, code violations on properties, plants, grass, or tree branches growing over or into a sidewalk or street, fallen trees and fallen branches, any tree problem, even when the sidewalk or street is mentioned.
 - animal_control: stray or injured animals, animal bites, aggressive animal behavior, animals chasing or threatening people, animal noise or nuisance, dead animals on the road.
 - police: crime, theft, stolen property, break-ins, vandalism, arson or fires set on purpose to any object or property, including trash, garbage bins, and dumpsters, threats made by humans against other people, suspicious people or vehicles, abandoned cars, parking enforcement, noise complaints about people, traffic accidents.
 - customer_service: questions, general requests, online account or submission problems, billing, anything that does not clearly fit another team. A follow-up on an earlier report goes to the team that handles that problem.
@@ -43,6 +43,7 @@ Urgency (use these exact words):
 - low: a cosmetic or routine issue, such as graffiti, litter, or a general question.
 Rules:
 - If a plant, grass, or tree branch is growing over or into a sidewalk or street, choose planning_development, even though a sidewalk or street is mentioned.
+- Any tree problem, including a fallen tree or a fallen or broken branch blocking a sidewalk or street, is planning_development, not public_works.
 - If a person intentionally starts a fire, vandalizes, steals, or threatens someone, choose police, no matter what object is involved. Leaving items on public property is not a crime for this rule: choose environmental_services.
 - If a report mentions another team only as background, choose the team that fixes the underlying problem.
 - If a report fits two teams, choose the team that would fix the problem.
@@ -67,6 +68,9 @@ Output: {"team": "environmental_services", "urgency": "normal"}
 
 Report: Someone is building a backyard shed with no permit next to my fence.
 Output: {"team": "planning_development", "urgency": "normal"}
+
+Report: A large branch broke off a tree and is lying across the sidewalk on N 30th St.
+Output: {"team": "planning_development", "urgency": "high"}
 
 Report: How do I change the name on my water bill?
 Output: {"team": "customer_service", "urgency": "low"}
@@ -102,7 +106,7 @@ def sort_report(report):
             model="llama3.2",
             prompt=prompt,
             format="json",
-            options={"num_predict": 500},
+            options={"num_predict": 500, "temperature": 0},
         )
         response_text = (
             output["response"] if isinstance(output, dict) else output.response

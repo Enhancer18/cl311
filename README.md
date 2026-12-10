@@ -247,7 +247,7 @@ Tickets are saved in `data/tickets.json`. Example:
 ```bash
 python -m unittest discover -p "test_*.py"
 ```
-22 checks with stand-in model answers: the conversation steps, nothing saved before Confirm, Edit and Cancel, unusual messages, staff sign-in, status updates reaching the resident, residents seeing only their own reports, the staff test tools, and both terminal modes.
+25 checks with stand-in model answers: the conversation steps, asking again when a place is too vague ("in the alley"), nothing saved before Confirm, Edit and Cancel, unusual messages, staff sign-in, status updates reaching the resident, residents seeing only their own reports, the staff test tools, and both terminal modes.
 
 **Reliability with the real model** (5–10 minutes per run):
 ```bash

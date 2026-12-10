@@ -12,6 +12,7 @@ import ollama
 from .details import extract_details
 from .language import translate_inbound, translate_reply
 from .privacy import is_private_request, redact
+from .utils import is_vague_location
 
 
 EMAIL = re.compile(r"\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b")
@@ -57,6 +58,8 @@ def _update_details(session, english):
     for key in ("location", "when", "crew_needs"):
         # A later answer may correct a previously supplied value.
         value = details.get(key)
+        if key == "location" and is_vague_location(value):
+            continue  # "in the alley" or "on my street": still ask where it is.
         if value is not None and value != "":
             session["draft"][key] = value
 
@@ -186,6 +189,10 @@ def handle_turn(session, message):
                 instruction = QUESTIONS[stage] + " Explain that an identifiable problem location is needed."
             else:
                 _update_details(working, history_text)
+                if (stage == "location" and not working["draft"]["location"]
+                        and not is_vague_location(history_text)):
+                    # The answer to "where is it?" is the location, even if Details missed it.
+                    working["draft"]["location"] = history_text.strip()
                 if not working["draft"]["location"]:
                     working["stage"] = "location"
                 elif stage == "additional":

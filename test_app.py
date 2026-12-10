@@ -230,9 +230,6 @@ class WebsiteTest(unittest.TestCase):
         self.assertEqual(sum(t["report_count"] for t in tickets), count, "every message is saved")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class TerminalTest(unittest.TestCase):
     """python main.py phase2 <file> and python main.py phase3."""
@@ -279,3 +276,43 @@ class TerminalTest(unittest.TestCase):
             "skip", "no", "confirm", "/reports", "/quit"])
         self.assertIn("Your ticket number is T-0001", out)
         self.assertIn("T-0001 | Public Works | Open", out)
+
+
+class VagueLocationTest(unittest.TestCase):
+    """"in the alley" or "outside my house" is not a location the crew can find."""
+
+    def test_is_vague_location(self):
+        from llm.utils import is_vague_location
+        for text in (None, "", "outside my house", "in the alley", "on my street", "over there"):
+            self.assertTrue(is_vague_location(text), text)
+        for text in ("Pearl St", "Near Pine Street and 3rd Avenue", "Wright Park playground", "S 56th St"):
+            self.assertFalse(is_vague_location(text), text)
+
+    def test_chat_asks_where_when_location_is_vague(self):
+        original = conversation.extract_details
+        conversation.extract_details = lambda text: {
+            "location": "6th Ave and Prospect St" if "6th" in text else "in the alley",
+            "when": None, "crew_needs": "Remove the mattresses"}
+        try:
+            session = conversation.new_session()
+            first = conversation.handle_turn(session, "Someone dumped old mattresses in the alley.")
+            self.assertEqual(first["stage"], "location", "a vague place makes it ask where")
+            second = conversation.handle_turn(session, "Behind 6th Ave and Prospect St")
+            self.assertEqual(second["stage"], "contact")
+            self.assertIn("6th", second["draft"]["location"])
+        finally:
+            conversation.extract_details = original
+
+    def test_phase2_vague_location_asks_for_street(self):
+        original = main.extract_details
+        main.extract_details = lambda text: {"location": "outside my house", "when": None, "crew_needs": None}
+        try:
+            analysis = main.analyze_report({"time": "2026-12-01 09:00", "sender": "2535550101",
+                                            "location": None, "message": "The street light outside my house is out."})
+            self.assertIsNone(analysis["details"]["location"])
+        finally:
+            main.extract_details = original
+
+
+if __name__ == "__main__":
+    unittest.main()

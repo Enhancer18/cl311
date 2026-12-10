@@ -87,6 +87,28 @@ def same_place(a, b):
     return False
 
 
+# Words that only point at a place without naming it ("outside my house", "in the alley", "on my street").
+VAGUE_WORDS = set(NOT_PLACE_WORDS) | {
+    "my", "our", "your", "his", "her", "their", "a", "an", "this", "that", "here", "there",
+    "outside", "inside", "behind", "front", "next", "across", "around", "beside", "between", "close",
+    "house", "home", "apartment", "apartments", "building", "place", "yard", "driveway", "alley",
+    "block", "neighborhood", "neighbourhood", "area", "street", "streets", "road", "sidewalk",
+    "lane", "corner", "park", "playground", "work", "school", "store", "door", "window",
+    "over", "under", "up", "down", "just", "right", "left", "it", "is", "its", "it's", "was", "where",
+    "i", "me", "we", "you", "not", "sure", "know", "dont", "don", "t", "idk", "same", "one",
+    "city", "town", "tacoma", "somewhere", "everywhere", "nearby", "local", "public", "property",
+}
+
+
+def is_vague_location(text):
+    """True when a location does not name a street, address or landmark, e.g. "outside my house".
+    Then the crew can't find it, so the assistant should ask where it is."""
+    if not text or not str(text).strip():
+        return True
+    words = re.findall(r"[a-z0-9]+", str(text).lower())
+    return not any(word not in VAGUE_WORDS for word in words)
+
+
 if __name__ == "__main__":
     print(split_sentences("The light on N 8th St. is out. Please fix it!"))
     print(same_place("64th from Pacific", "East 64th Street"), same_place("Pearl St", "N 8th St"))
