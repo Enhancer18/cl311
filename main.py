@@ -37,10 +37,10 @@ import ollama
 from llm.details import extract_details
 from llm.duplicates import find_duplicate
 from llm.fact_check import check_reply
-from llm.language import translate_inbound, translate_reply
+from llm.language import has_chinese_prose, translate_inbound, translate_reply
 from llm.privacy import redact, is_private_request
 from llm.reply import fixed_reply, write_reply
-from llm.sorter import sort_report
+from llm.sorter import match_policy_request, sort_report
 from llm.utils import is_vague_location, load_data, save_data, read_json
 from llm.contact import collect_contact
 
@@ -165,11 +165,15 @@ def add_report(ticket, message):
 def is_city_problem(text):
     """Asks the LLM whether the message reports a problem a city team can fix (a "report")
     or is something else (an "unusual" message, such as a weather question or a wrong number)."""
+    if match_policy_request(text):
+        return True
+
     prompt = f"""<instruction>You sort text messages sent to Tacoma FIRST 311, the city service line.
-Decide if the message reports a problem in the city that a city team could go and fix or check.</instruction>
+Decide if this is a local problem to report or a request for a city service. Include requests phrased as questions.</instruction>
 <context>A report: a pothole, a street light out, a broken sign, trash or dumping, a tree or plant problem,
 graffiti, an animal problem, noise, a crime or safety problem, a question about the 311 service itself,
-or a follow-up about an earlier report.
+or a follow-up about an earlier report. Checking a building permit, reporting an off-leash dog,
+or asking how to report property stolen in the city are also valid service requests.
 Not a report: weather, sports, jokes, greetings only, messages sent to the wrong number, general questions
 that are not about the city's services, or anything with no problem in it.</context>
 <examples>Message: The street light outside my house is out.
@@ -214,9 +218,10 @@ def checked_reply(ticket, already_reported):
 def analyze_report(message):
     """Analyze one message without saving a ticket."""
     original = message.get("message") or ""
+    fallback_language = "Chinese" if has_chinese_prose(original) else "English"
     inbound = safe(
         "Language", translate_inbound, original,
-        default={"language": "English", "english": original, "back_translation": None},
+        default={"language": fallback_language, "english": original, "back_translation": None},
     )
     english = inbound["english"]
     redacted = safe("Privacy", redact, english, default=None)
@@ -272,12 +277,20 @@ def submit_report(message, analysis, ask_for_contact=False):
         already_reported = False
     else:
         team = sorted_report["team"]
+        policy_match = match_policy_request(text)
+        candidates = tickets
+        if policy_match:
+            # Separate clearly different service types even when they share a department.
+            candidates = [
+                item for item in tickets
+                if match_policy_request(item.get("text") or "") in (None, policy_match)
+            ]
         duplicate = safe("Duplicates", find_duplicate, text, team,
-                         details.get("location"), tickets, default={"duplicate_of": None})
+                         details.get("location"), candidates, default={"duplicate_of": None})
         ticket = find_ticket(tickets, duplicate.get("duplicate_of")) if duplicate else None
         if ticket is None and details.get("location") is None:
             # No place in the message: ask Duplicates about open tickets sent from nearby phones.
-            for nearby in nearby_tickets(tickets, team, message.get("location")):
+            for nearby in nearby_tickets(candidates, team, message.get("location")):
                 duplicate = safe("Duplicates", find_duplicate, text, team, nearby["location"],
                                  [nearby], default={"duplicate_of": None})
                 if duplicate and duplicate.get("duplicate_of"):

@@ -78,6 +78,9 @@ st.markdown("""
 .cl-step.now .cl-dot {box-shadow:0 0 0 5px #d7efe9;}
 .cl-line {flex:1; height:3px; background:#d4dbe1; margin-top:7px; min-width:20px;}
 .cl-line.done {background:#0f7b6c;}
+.cl-track-compact {width:100%; margin:10px 0 6px;}
+.cl-track-compact .cl-step {flex:1 1 0; width:auto; min-width:0; overflow-wrap:anywhere;}
+.cl-track-compact .cl-line {flex:0.35 1 0; min-width:0;}
 .cl-kpi {background:#fff; border:1px solid #e3e8ec; border-radius:14px; padding:14px 18px;}
 .cl-kpi .n {font-size:28px; font-weight:800; line-height:1.1;}
 .cl-kpi .l {color:#5d6b78; font-size:13px;}
@@ -87,7 +90,28 @@ st.markdown("""
 .cl-review dd {margin:0; font-size:15.5px; white-space:pre-wrap;}
 .cl-update {border-left:3px solid #0f7b6c; padding:2px 0 2px 12px; margin:8px 0;}
 .cl-foot {color:#7b8794; font-size:12px; text-align:center; margin-top:34px;}
-div[data-testid="stChatMessage"] {background:transparent;}
+div[data-testid="stChatMessage"] {
+    background:transparent; align-items:flex-start; justify-content:flex-start;
+    gap:0.6rem; padding:0.25rem 0;
+}
+div[data-testid="stChatMessage"] > [data-testid="stChatMessageContent"] {
+    flex:0 1 auto; width:fit-content; min-width:0; max-width:min(88%, 44rem);
+    margin:0; overflow-wrap:anywhere;
+}
+[data-testid="stChatMessageContent"] > div {
+    box-sizing:border-box; padding:0.75rem 0.95rem 1.5rem;
+    background:#f1f5f9; color:#17324d; border:1px solid #dce5ee; border-radius:4px 16px 16px 16px;
+}
+[data-testid="stChatMessageContent"]::before {
+    display:block; margin:0 0 0.35rem; font-size:0.8rem; font-weight:700; line-height:1.3;
+}
+[aria-label="Chat message from CL311 Assistant"]::before {content:"CL311 Assistant";}
+[aria-label="Chat message from Me"]::before {content:"Me"; text-align:right;}
+[data-testid="stChatMessageContent"] p:last-child {margin-bottom:0;}
+div[data-testid="stChatMessage"]:has([aria-label="Chat message from Me"]) {flex-direction:row-reverse;}
+[data-testid="stChatMessageContent"][aria-label="Chat message from Me"] > div {
+    background:#e3f4f0; border-color:#c6e8df; border-radius:16px 4px 16px 16px;
+}
 </style>""", unsafe_allow_html=True)
 
 
@@ -116,7 +140,7 @@ def badge(stage):
     return f"<span class='cl-badge s-{stage}'>{STAGE_LABELS[stage]}</span>"
 
 
-def tracker(stages, current_index):
+def tracker(stages, current_index, *, compact=False):
     """A horizontal step tracker: stages is a list of labels."""
     parts = []
     for number, label in enumerate(stages):
@@ -125,11 +149,12 @@ def tracker(stages, current_index):
         state = " done" if number <= current_index else ""
         state += " now" if number == current_index else ""
         parts.append(f"<div class='cl-step{state}'><div class='cl-dot'></div>{escape(label)}</div>")
-    st.markdown("<div class='cl-track'>" + "".join(parts) + "</div>", unsafe_allow_html=True)
+    classes = "cl-track cl-track-compact" if compact else "cl-track"
+    st.markdown(f"<div class='{classes}'>" + "".join(parts) + "</div>", unsafe_allow_html=True)
 
 
-def status_tracker(stage):
-    tracker([STAGE_LABELS[s] for s in STAGES], STAGES.index(stage))
+def status_tracker(stage, *, compact=False):
+    tracker([STAGE_LABELS[s] for s in STAGES], STAGES.index(stage), compact=compact)
 
 
 def clean_phone(text):
@@ -267,24 +292,30 @@ def report_tab():
     stage = st.session_state.bot["conv"]["stage"]
     with chat_col:
         tracker([label for _, label in CHAT_STEPS], [key for key, _ in CHAT_STEPS].index(stage))
-        with st.chat_message("assistant", avatar="🏙️"):
+        with st.chat_message("CL311 Assistant", avatar="🏙️"):
             st.write("Hi! What problem would you like to report? Tell me what's wrong and where, in any language.")
         for line in st.session_state.chat:
-            with st.chat_message(line["role"], avatar="🏙️" if line["role"] == "assistant" else "🙂"):
+            is_assistant = line["role"] == "assistant"
+            name = "CL311 Assistant" if is_assistant else "Me"
+            avatar = "🏙️" if is_assistant else "🙂"
+            with st.chat_message(name, avatar=avatar):
                 st.write(line["content"])
         if st.session_state.bot["draft"] is not None:
             review_card()
         else:
+            typing = st.empty()
+            example = None
             if not st.session_state.chat:
                 st.markdown("<span class='cl-small'>Try an example:</span>", unsafe_allow_html=True)
                 cols = st.columns(len(EXAMPLES))
                 for col, (label, text) in zip(cols, EXAMPLES):
                     if col.button(label, width="stretch"):
-                        send(text)
-                        st.rerun()
-            text = st.chat_input("Describe the problem...")
-            if text:
-                send(text)
+                        example = text
+            typed = st.chat_input("Describe the problem...")
+            message = example or typed
+            if message:
+                with typing.container():
+                    send(message)
                 st.rerun()
     with side_col:
         with st.container(border=True):
@@ -408,7 +439,7 @@ def ticket_detail(ticket):
     with right:
         with st.container(border=True):
             st.markdown("**Status**")
-            status_tracker(stage)
+            status_tracker(stage, compact=True)
             if stage != "closed":
                 nxt = STAGES[STAGES.index(stage) + 1]
                 if st.button(f"Move to {STAGE_LABELS[nxt]} →", type="primary", width="stretch"):
@@ -477,7 +508,8 @@ def test_tools_tab():
     messages = None
     if source == "From the data folder":
         if files:
-            name = st.selectbox("File", files)
+            default_file = files.index("test_messages.json") if "test_messages.json" in files else 0
+            name = st.selectbox("File", files, index=default_file)
             with open(os.path.join("data", name), encoding="utf-8") as file:
                 messages = json.load(file)
         else:

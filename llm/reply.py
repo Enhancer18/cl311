@@ -32,8 +32,10 @@ from datetime import date, datetime, timedelta
 import ollama
 
 if __package__:
+    from .sorter import match_policy_request
     from .utils import load_text, read_json
 else:
+    from sorter import match_policy_request
     from utils import load_text, read_json
 
 TEAM_NAMES = {
@@ -234,7 +236,12 @@ def write_reply(ticket, already_reported=False, unsupported=None):
     elif len(lines) == 1:
         line = lines[0]
     else:
-        line = ask_llm(ticket, lines)
+        match = match_policy_request(ticket["text"])
+        matching_line = next(
+            (candidate for candidate in lines if match and candidate.startswith(f"Reports about {match[1]} go to ")),
+            None,
+        )
+        line = matching_line or ask_llm(ticket, lines)
     ticket["policy_line"] = line
     parts = [first_sentence(ticket, already_reported), line]
 

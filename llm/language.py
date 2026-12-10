@@ -34,9 +34,9 @@ import ollama
 
 # This lets the file work both as "python3 llm/language.py" and as "from llm.language import ...".
 if __package__:
-    from .utils import read_json
+    from .utils import read_json, split_sentences
 else:
-    from utils import read_json
+    from utils import read_json, split_sentences
 
 instruction = """
 You are a translation assistant for CityLink311 in Tacoma.
@@ -207,14 +207,33 @@ def answer_problem(answer, message, target):
 
 
 def ask(task, message, target=None):
-    prompt = build_prompt(task, message)
+    inbound = task == "Find the language and translate to English."
+    chinese_input = inbound and has_chinese_prose(message)
+    base_prompt = build_prompt(task, message)
+    protected_names = []
+    if chinese_input:
+        protected_names = re.findall(r"[A-Za-z0-9]+(?:[ -][A-Za-z0-9]+)*", message)
+        base_prompt = f"""Translate this Chinese city-service report completely into English.
+Keep these street names or identifiers exactly as written: {protected_names}.
+Preserve what happened, the location, and any damage described. Do not infer who was affected or how many vehicles were involved.
+Return a JSON object with "language" set to "Chinese" and "text" set to the English translation.
+Example input: Pacific Ave 和 S 38th St 的路口有个坑，汽车经过时颠了一下。
+Example output: {{"language":"Chinese","text":"There is a pothole at the intersection of Pacific Ave and S 38th St. A car jolted as it went over it."}}
+Example input: Market St 路边有碎玻璃，轮胎都漏气了。
+Example output: {{"language":"Chinese","text":"There is broken glass along Market St, and the tires have gone flat."}}
+Report: {message}
+JSON:"""
+    options = {"num_predict": 500}
+    if chinese_input:
+        options["temperature"] = 0
+    prompt = base_prompt
 
     for attempt in range(3):
         output = ollama.generate(
             model="llama3.2",
             prompt=prompt,
             format="json",
-            options={"num_predict": 500}
+            options=options,
         )
 
         response_text = output["response"] if isinstance(output, dict) else output.response
@@ -231,25 +250,23 @@ def ask(task, message, target=None):
                 and text.strip()
             ):
                 # Check street words when translating into English.
-                if task == "Find the language and translate to English.":
-                    lost = [
-                        word for word in words_to_keep(message)
-                        if word.lower() not in text.lower()
-                    ]
-
-                    if not lost:
+                if inbound:
+                    required = protected_names if chinese_input else words_to_keep(message)
+                    lost = [word for word in required if word.lower() not in text.lower()]
+                    untranslated = re.search(SCRIPTS["chinese"], text) if chinese_input else has_chinese_prose(text)
+                    if not lost and not untranslated:
                         return answer
 
-                    prompt = build_prompt(task, message) + f"""
-The previous English translation lost these words: {lost}.
-Translate again and keep these words exactly.
+                    prompt = base_prompt + f"""
+Translate all prose into English. The previous answer omitted these required words: {lost}.
+Keep those words exactly.
 Return valid JSON with "language" and "text".
 """
                     continue
 
                 return answer
 
-        prompt = build_prompt(task, message) + """
+        prompt = base_prompt + """
 The previous response was invalid.
 Return exactly one JSON object with two non-empty
 string fields: "language" and "text".
@@ -261,6 +278,50 @@ Do not include explanations or Markdown.
 
 
 
+
+
+def has_chinese_prose(message):
+    """Recognize Chinese sentences even when they contain Latin street names."""
+    return (
+        len(re.findall(SCRIPTS["chinese"], message)) >= 4
+        and re.search(r"[的了在有我这這那请個个嗎吗被坏壞]", message) is not None
+        and not re.search(r"[\u3040-\u30ff\uac00-\ud7a3]", message)
+    )
+
+
+CHINESE_REPLY_SENTENCES = (
+    (r"Your report was added to existing ticket (T-\d+)\.", r"您的报告已添加到现有工单 \1。"),
+    (r"Your ticket number is (T-\d+)\.", r"您的工单编号为 \1。"),
+    (r"Reports about potholes and street repair go to Public Works\.", "路面坑洞和道路维修问题由公共工程部门处理。"),
+    (r"The estimated completion time is (\d+) business days?\.", r"预计在 \1 个工作日内完成。"),
+    (
+        r"This ticket was opened (\d+) business days? ago, so about (\d+) business days? (?:is|are) left \(by (\d{4}-\d{2}-\d{2})\)\.",
+        r"此工单于 \1 个工作日前创建，预计还需约 \2 个工作日（预计完成日期为 \3）。",
+    ),
+    (
+        r"This ticket was opened (\d+) business days? ago, so the estimated completion time has passed\.",
+        r"此工单于 \1 个工作日前创建，现已超过预计完成时间。",
+    ),
+    (r"For an emergency, call 911\.", "如遇紧急情况，请拨打 911。"),
+    (
+        r"Please reply with the street name or nearest cross street so the crew can find the problem\.",
+        "请回复街道名称或最近的交叉路口，以便工作人员找到问题地点。",
+    ),
+)
+
+
+def localize_chinese_reply(reply):
+    """Translate standard reply sentences while copying ticket IDs, counts and dates."""
+    translated = []
+    for sentence in split_sentences(reply):
+        for pattern, replacement in CHINESE_REPLY_SENTENCES:
+            match = re.fullmatch(pattern, sentence)
+            if match:
+                translated.append(match.expand(replacement))
+                break
+        else:
+            return None
+    return "".join(translated) or None
 
 
 def translate_inbound(message):
@@ -280,7 +341,7 @@ def translate_inbound(message):
         message
     )
 
-    language = answer["language"].strip()
+    language = "Chinese" if has_chinese_prose(message) else answer["language"].strip()
 
     if language.strip().lower() == "english":
         return {
@@ -310,8 +371,13 @@ def translate_reply(reply, language):
     # 2. Otherwise build_prompt("Translate to <language>.", reply), call the LLM and read_json in the same
     #    way as translate_inbound.
     # 3. Return {"translated_reply": ...}.
-    if language.strip().lower() == "english":
+    target = language.strip().lower()
+    if target == "english":
         return {"translated_reply": reply}
+    if target in {"chinese", "mandarin", "cantonese"}:
+        localized = localize_chinese_reply(reply)
+        if localized:
+            return {"translated_reply": localized}
 
     answer = ask(
         f"Translate to {language}.",
@@ -319,7 +385,13 @@ def translate_reply(reply, language):
         language
     )
 
-    return {"translated_reply": answer["text"]}
+    translated = answer["text"]
+    if target in {"chinese", "mandarin", "cantonese"}:
+        # Translate road maintenance terms that the model sometimes leaves in English.
+        # Use Latin-letter boundaries so terms next to Chinese characters still match.
+        translated = re.sub(r"(?<![a-z])potholes?(?![a-z])", "路面坑洞", translated, flags=re.I)
+        translated = re.sub(r"(?<![a-z])street repairs?(?![a-z])", "道路维修", translated, flags=re.I)
+    return {"translated_reply": translated}
 
 
 if __name__ == "__main__":

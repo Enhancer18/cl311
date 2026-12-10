@@ -15,6 +15,8 @@ Output (dict):
 Raises ValueError if the LLM's answer can't be used.
 Test it: python3 llm/sorter.py      Score it: python3 score.py sorter
 """
+import re
+
 import ollama
 
 # This lets the file work both as "python3 llm/sorter.py" and as "from llm.sorter import ...".
@@ -26,6 +28,52 @@ else:
 TEAMS = ["public_works", "environmental_services", "planning_development",
          "animal_control", "police", "customer_service"]
 URGENCIES = ["emergency", "high", "normal", "low"]
+
+# Specific policy matches take precedence over broad categories for clear reports.
+# If the text points to more than one service, leave the choice to the classifier.
+POLICY_HINTS = (
+    ("public_works", "suggested traffic sign changes",
+     (r"\b(?:chang\w*|lower\w*|rais\w*|review\w*|install\w*)\b",
+      r"\b(?:speed[- ]limit|traffic|stop|parking) sign\b")),
+    ("public_works", "neighborhood traffic calming",
+     (r"\b(?:speed (?:humps?|bumps?|cushions?)|traffic[- ]calming)\b",)),
+    ("environmental_services", "illegal dumping, garbage and debris on public property",
+     (r"\b(?:dump\w*|left|discard\w*)\b",
+      r"\b(?:public (?:property|planting strip|land|sidewalk)|city[- ]owned)\b",
+      r"\b(?:garbage|trash|debris|mattress(?:es)?|furniture|dresser|appliances?)\b")),
+    ("environmental_services", "spills and water pollution",
+     (r"\b(?:spill\w*|oily (?:film|sheen)|water pollution)\b",
+      r"\b(?:creek|stream|river|lake|waterway|water)\b")),
+    ("environmental_services", "special street sweeping",
+     (r"\b(?:street[- ]sweeping|street sweepers?|sweep the street)\b",)),
+    ("planning_development", "overgrown plants on private property",
+     (r"\b(?:overgrown|waist[- ]high|knee[- ]high)\b",
+      r"\b(?:grass|weeds|vegetation)\b", r"\b(?:private (?:lot|property)|vacant lot|yard)\b")),
+    ("planning_development", "garbage or debris on private property",
+     (r"\b(?:garbage|trash|debris|discarded furniture)\b",
+      r"\b(?:private (?:lot|property)|fenced yard|backyard)\b")),
+    ("planning_development", "permit or construction concerns",
+     (r"\b(?:building|construction) permit\b",)),
+    ("animal_control", "animal problems",
+     (r"\b(?:injured|wounded|hurt)\b", r"\b(?:stray (?:cat|dog)|cat|dog|animal)\b")),
+    ("animal_control", "leash law violations",
+     (r"\b(?:off[- ]leash|leash[- ]required|leash law)\b", r"\b(?:dog|dogs)\b")),
+    ("police", "noise complaints",
+     (r"\b(?:loud|amplified|blaring) music\b|\bnoise complaint\b",)),
+    ("police", "general police issues",
+     (r"\b(?:bicycle|bike)\b", r"\b(?:stolen|stole|theft)\b")),
+)
+
+
+def match_policy_request(report):
+    """Return a single clear (team, policy topic) match, or let the LLM decide."""
+    matches = [
+        (team, topic)
+        for team, topic, patterns in POLICY_HINTS
+        if all(re.search(pattern, report, re.IGNORECASE) for pattern in patterns)
+    ]
+    return matches[0] if len(matches) == 1 else None
+
 
 instruction = """You are a classifier for CityLink311, a Tacoma 311 service line. Read the report and choose the city team and urgency, using only the rules in context. Reply with JSON only."""
 
@@ -40,6 +88,7 @@ Urgency (use these exact words):
 - emergency: a danger to life or property right now, such as a fire, gas smell, downed power line, serious injury, or a crash blocking traffic.
 - high: a serious hazard that is not an immediate threat, such as a large pothole in a busy lane or a broken traffic signal.
 - normal: a problem that needs a fix soon but is not dangerous, such as a damaged sign or a missed pickup.
+- An injured animal that is sheltered or contained is high unless there is an immediate danger to people, traffic, or the animal.
 - low: a cosmetic or routine issue, such as graffiti, litter, or a general question.
 Rules:
 - Classify the requested service. Requests to change a sign, slow neighborhood traffic, or address a parking obstruction go to public_works, even if phrased as questions or complaints about drivers.
@@ -103,6 +152,7 @@ Output:</query>"""
 
 
 def sort_report(report):
+    policy_match = match_policy_request(report)
     prompt = build_prompt(report)
     for attempt in range(3):
         output = ollama.generate(
@@ -118,7 +168,20 @@ def sort_report(report):
         if (isinstance(answer, dict)
                 and answer.get("team") in TEAMS
                 and answer.get("urgency") in URGENCIES):
-            return {"team": answer["team"], "urgency": answer["urgency"]}
+            team = policy_match[0] if policy_match else answer["team"]
+            urgency = answer["urgency"]
+            if urgency == "emergency" and policy_match and policy_match[0] == "animal_control":
+                # A routine leash report or a sheltered animal injury does not by
+                # itself require 911. Keep emergency routing for immediate hazards.
+                immediate_hazard = re.search(
+                    r"\b(?:attack\w*|aggress\w*|bit\w*|chas\w*|traffic|roadway|"
+                    r"bleed\w*|unconscious|sever\w*|danger\w*|threat\w*)\b",
+                    report, re.IGNORECASE,
+                )
+                sheltered = re.search(r"\b(?:hiding|sheltered|contained)\b", report, re.IGNORECASE)
+                if not immediate_hazard and (policy_match[1] == "leash law violations" or sheltered):
+                    urgency = "normal" if policy_match[1] == "leash law violations" else "high"
+            return {"team": team, "urgency": urgency}
     raise ValueError("Could not get a usable team and urgency after 3 tries")
 
 
