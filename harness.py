@@ -141,7 +141,7 @@ def run_chat(case, number):
         saved = case["contact"] in json.dumps(report.get("contact") or {})
         hidden = case["contact"] not in (report.get("message") or "") and \
             all(case["contact"] not in r for r in replies + [reply])
-        results.append((f"Chat: {case['name']} (saved for staff, hidden elsewhere)", saved and hidden,
+        results.append((f"Chat: {case['name']}: contact saved for staff, hidden from replies", saved and hidden,
                         f"saved {saved}, hidden {hidden}"))
     return results
 

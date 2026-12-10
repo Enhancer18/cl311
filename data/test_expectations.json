@@ -24,7 +24,7 @@
      "answers": {"issue": "Hay un bache enorme en mi calle.", "location": "En la S 19th St cerca de Union Ave",
                  "contact": "skip", "additional": "no"},
      "team": "public_works", "location_contains": "19th"},
-    {"name": "Contact details stay private",
+    {"name": "Dumped mattresses with contact details",
      "answers": {"issue": "Someone dumped old mattresses in the alley.", "location": "Behind 6th Ave and Prospect St",
                  "contact": "my email is resident@example.com", "additional": "no"},
      "team": "environmental_services", "location_contains": "6th", "contact": "resident@example.com"},

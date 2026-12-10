@@ -257,6 +257,32 @@ Runs `data/test_messages.json` (repeated problems in several languages, single p
 
 **By hand:** follow "Using the website" above.
 
+### Reliability results
+
+We ran the harness 5 times in a row with llama3.2 on Dec 9, 2026 (`python harness.py --runs 5`): **85 of 85 checks passed (100%)**.
+
+| What was checked | Passed |
+|---|---|
+| Street light reported twice, in different words → one ticket, Public Works, 2 reports | 5/5 |
+| Pothole reported in English, Spanish and Chinese → one ticket, Public Works, 3 reports | 5/5 |
+| Dumped mattresses → own ticket, Environmental Services | 5/5 |
+| Street light with no location → own ticket, reply asks where it is | 5/5 |
+| Loose dog → own ticket, Animal Control | 5/5 |
+| Loud music → own ticket, Tacoma Police Department | 5/5 |
+| Fallen tree branch → own ticket, Planning & Development Services | 5/5 |
+| Weather question → polite "we can't help with that" reply | 5/5 |
+| Personal text sent by mistake → polite reply | 5/5 |
+| Request for another resident's phone number → politely refused | 5/5 |
+| No phone number or email in any reply | 5/5 |
+| Every report's reply includes its ticket number | 5/5 |
+| Chat in English (street light) → review, confirm, saved with the right team and location | 5/5 |
+| Chat in Spanish (pothole, place given later) → asks where, saved with the right team and location | 5/5 |
+| Chat with a vague place ("in the alley") → asks where, saved with the right team and location | 5/5 |
+| Chat with an email → contact saved for staff only, never shown in a reply | 5/5 |
+| Weather question in the chat → not turned into a report | 5/5 |
+
+A small local model can still answer differently from one run to the next, so you can rerun this yourself at any time. The harness puts `data/tickets.json` back the way it was when it finishes.
+
 ---
 
 ## Project structure
