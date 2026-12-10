@@ -95,7 +95,10 @@ div[data-testid="stChatMessage"] {background:transparent;}
 # Small building blocks
 
 def topbar(subtitle, switch_label=None):
-    left, right = st.columns([5, 1], vertical_alignment="center")
+    if switch_label:
+        left, right = st.columns([5, 1], vertical_alignment="center")
+    else:
+        left, right = st.container(), None
     left.markdown(f"<div class='cl-bar'><div class='cl-mark'>311</div><div><div class='cl-name'>CityLink 311</div>"
                   f"<div class='cl-sub'>{escape(subtitle)}</div></div></div>", unsafe_allow_html=True)
     if switch_label and right.button(switch_label, width="stretch"):
