@@ -1,8 +1,14 @@
 """CityLink 311: joins the tools into one assistant.
 
 Run from the project folder:
-    python main.py data/test_messages.json    send every message in a JSON file (the README format)
-    python main.py                            type messages yourself ("demo" sends data/cases.json, "quit" stops)
+  Phase 2 assistant (main_phase2): one message in, one reply out
+    python main.py phase2 data/test_messages.json   send every message in a JSON file (the README format)
+    python main.py data/test_messages.json          the same
+    python main.py phase2                           type messages yourself ("demo" sends data/cases.json)
+  Phase 3 chatbot (main_phase3): asks for anything missing, you confirm before it is saved
+    python main.py phase3                           (or just: python main.py)
+  Website for residents and staff (uses the same Phase 3 chatbot)
+    python -m streamlit run app.py
 
 Each message is a dict: {"time", "sender", "location", "message"} (see the README).
 Tickets are saved in data/tickets.json after every message. Start a test run with data/tickets.json = [].
@@ -342,7 +348,7 @@ def run_file(path):
         messages = json.load(file)
     for number, message in enumerate(messages, start=1):
         print(f"\n> Message {number} ({message.get('time')}): {message.get('message')}")
-        print(process_message(message, ask_for_contact=True))
+        print(process_message(message))   # automatic: no questions typed in the terminal
 
 
 def typed_message(text):
@@ -351,11 +357,14 @@ def typed_message(text):
             "location": None, "message": text}
 
 
-def main():
-    if len(sys.argv) > 1:
-        run_file(sys.argv[1])
+def main_phase2(path=None):
+    """The Phase 2 assistant, unchanged: one message in, one reply out, saved straight away.
+    With a file, it sends every message in it automatically (python main.py phase2 data/test_messages.json).
+    Without one, you type messages: "demo" sends data/cases.json, "quit" stops."""
+    if path:
+        run_file(path)
         return
-    print("CityLink 311. Type a report, demo, or quit.")
+    print("CityLink 311 (Phase 2). Type a report, demo, or quit.")
     while True:
         text = input("\n> ").strip()
         if text.lower() in ("quit", "exit"):
@@ -367,7 +376,88 @@ def main():
                 print("\n> " + case["report"])
                 print(process_message(typed_message(case["report"])))
             continue
-        print(process_message(typed_message(text)))
+        print(process_message(typed_message(text), ask_for_contact=True))
+
+
+def main_phase3():
+    """The Phase 3 chatbot in the terminal (the same flow as the website, app.py): it asks for anything
+    missing with ollama.chat(), shows the draft, and saves it only when you type confirm."""
+    import chatbot
+    print("CityLink 311 chatbot. Describe a city problem in any language.")
+    print("Commands: /reports shows your reports, /new starts a new report, /quit stops.")
+    phone = None
+    while phone is None:
+        digits = re.sub(r"\D", "", input("Your phone number (links your reports): "))
+        phone = digits if len(digits) >= 10 else None
+        if phone is None:
+            print("Please enter a phone number with at least 10 digits.")
+    state = chatbot.new_state(phone)
+    while True:
+        text = input("\nYou: ").strip()
+        command = text.lower()
+        if command in ("/quit", "quit", "exit"):
+            break
+        if command == "/new":
+            chatbot.cancel(state)
+            print("CityLink: New report. What problem would you like to report?")
+            continue
+        if command == "/reports":
+            mine = chatbot.my_tickets(phone)
+            if not mine:
+                print("CityLink: You have no reports yet.")
+            for info in mine:
+                print(f"  {info['id']} | {info['team']} | {info['stage_label']} | {info['location'] or '-'}")
+                for update in info["history"]:
+                    print(f"      {update['time']} {update['stage']}" + (f": {update['note']}" if update["note"] else ""))
+            continue
+        if state["draft"] is not None:
+            if command == "confirm":
+                try:
+                    reply, ticket_id = chatbot.confirm(state)
+                    print(f"CityLink: Sent. Your ticket number is {ticket_id}.\nCityLink: {reply}")
+                except ValueError as error:
+                    print(f"CityLink: {error}")
+            elif command == "edit":
+                where = input("Where (Enter keeps it): ").strip()
+                when = input("When (Enter keeps it): ").strip()
+                draft = chatbot.edit_draft(state, location=where or None, when=when or None) \
+                    if (where or when) else chatbot.public_draft(state["draft"])
+                show_draft(draft)
+            elif command == "cancel":
+                chatbot.cancel(state)
+                print("CityLink: Your draft was discarded. Nothing was sent.")
+            else:
+                print("CityLink: Please type confirm, edit or cancel.")
+            continue
+        result = chatbot.chat(state, text)
+        for message in result["messages"]:
+            print("CityLink: " + ("[!] " if message["kind"] == "emergency" else "") + message["text"])
+        if result["ready"]:
+            show_draft(result["draft"])
+
+
+def show_draft(draft):
+    print("\n--- Please check your report (not sent yet) ---")
+    print(f"Problem: {draft['text']}")
+    print(f"Where:   {draft['location'] or '-'}")
+    print(f"When:    {draft['when'] or '-'}")
+    if draft.get("crew_needs"):
+        print(f"Crew needs to: {draft['crew_needs']}")
+    print("Contact for staff: " + ("provided (only staff can see it)" if draft["has_contact"] else "not given"))
+    print("Type confirm, edit or cancel.")
+
+
+def main():
+    """python main.py phase2 [file]   the Phase 2 assistant (a file runs automatically)
+    python main.py <file>.json        the same as phase2 with that file
+    python main.py phase3             the Phase 3 chatbot (also: python main.py)"""
+    args = sys.argv[1:]
+    if args and args[0].lower() == "phase2":
+        main_phase2(args[1] if len(args) > 1 else None)
+    elif args and args[0].lower().endswith(".json"):
+        main_phase2(args[0])
+    else:
+        main_phase3()
 
 
 if __name__ == "__main__":

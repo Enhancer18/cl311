@@ -1,0 +1,35 @@
+{
+  "messages_file": "test_messages.json",
+  "phase2": {
+    "repeated": [
+      {"name": "Street light (2 messages)", "messages": [1, 11], "team": "public_works"},
+      {"name": "Pothole in English, Spanish and Chinese (3 messages)", "messages": [2, 6, 13], "team": "public_works"}
+    ],
+    "single": [
+      {"name": "Dumped mattresses", "message": 3, "team": "environmental_services"},
+      {"name": "Street light with no location", "message": 4, "team": "public_works", "asks_for_location": true},
+      {"name": "Loose dog", "message": 5, "team": "animal_control"},
+      {"name": "Loud music", "message": 8, "team": "police"},
+      {"name": "Fallen tree branch", "message": 9, "team": "planning_development"}
+    ],
+    "unusual": [7, 12],
+    "private_request": [10]
+  },
+  "phase3_chats": [
+    {"name": "Street light, English",
+     "answers": {"issue": "There is a broken streetlight.", "location": "Near Pine Street and 3rd Avenue",
+                 "contact": "skip", "additional": "no"},
+     "team": "public_works", "location_contains": "Pine"},
+    {"name": "Pothole, Spanish",
+     "answers": {"issue": "Hay un bache enorme en mi calle.", "location": "En la S 19th St cerca de Union Ave",
+                 "contact": "skip", "additional": "no"},
+     "team": "public_works", "location_contains": "19th"},
+    {"name": "Contact details stay private",
+     "answers": {"issue": "Someone dumped old mattresses in the alley.", "location": "Behind 6th Ave and Prospect St",
+                 "contact": "my email is resident@example.com", "additional": "no"},
+     "team": "environmental_services", "location_contains": "6th", "contact": "resident@example.com"},
+    {"name": "Weather question is not a report",
+     "answers": {"issue": "What's the weather like in Tacoma this weekend?"},
+     "unusual": true}
+  ]
+}
