@@ -6,7 +6,7 @@ Residents describe a problem **in their own words and in any language**. The ass
 
 Every LLM call runs on your own computer with **llama3.2** through [Ollama](https://ollama.com). No data leaves the machine.
 
-[![Watch the CityLink 311 demo video](docs/thumbnail.png)](https://youtu.be/VIDEO_ID)
+[![Watch the CityLink 311 demo video](docs/thumbnail.png)](https://youtu.be/ZEPrcqZsdxM)
 
 *Click the picture to watch the demo (under 5 minutes).*
 
